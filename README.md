@@ -41,6 +41,13 @@ L'adhérent **AGA-00002** a plus de 20 MAD de pénalités impayées (cas « prê
 
 ## Tests
 
+Base de test `app_test` (identifiants dans `.env.test.local`, non versionné) :
+
 ```bash
+php bin/console doctrine:database:create --env=test --if-not-exists
+php bin/console doctrine:migrations:migrate --env=test --no-interaction
 php bin/phpunit
 ```
+
+`tests/Integration/DonneesDemoTest.php` charge les données de démonstration et vérifie volumes et invariants
+(aucun prêt qui se chevauche, statut `EMPRUNTE` ⇔ prêt en cours, quotas de formule respectés).

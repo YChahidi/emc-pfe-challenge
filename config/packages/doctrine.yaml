@@ -30,6 +30,8 @@ doctrine:
 when@test:
     doctrine:
         dbal:
+            # Inutile en test et coûteux en mémoire (chaque requête est gardée avec sa trace).
+            profiling: false
             # "TEST_TOKEN" is typically set by ParaTest
             dbname_suffix: '_test%env(default::TEST_TOKEN)%'
 
