@@ -11,5 +11,6 @@ Modèle de données : `docs/MODELE.md`. Décisions et règles métier : `docs/DE
 - Entités : attributs PHP Doctrine, types stricts, enums PHP natives (`enum Statut: string`), montants en `DECIMAL`.
 - Logique métier dans des services (`src/Service/`), pas dans les contrôleurs.
 - Toute règle métier ajoutée s'accompagne d'un test PHPUnit dans `tests/`.
+- Pour chaque bug corrigé : écris d'abord un test de régression qui reproduit le bug, lance-le et montre-le échouer, puis corrige. Le message de commit du correctif mentionne ce test.
 - Pas de nouvelle dépendance Composer sans me demander.
 - Base de données de dev : conteneur Docker `mysql` sur 127.0.0.1:3306.
