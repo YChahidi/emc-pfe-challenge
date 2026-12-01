@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ oeuvre.titre }}{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('app_catalogue') }}">← Catalogue</a></p>
+    <div class="fiche-entete">
+        <h1>{{ oeuvre.titre }}</h1>
+        <span class="badge">{{ oeuvre.type.libelle }}</span>
+    </div>
+    {% if oeuvre.resume %}<p>{{ oeuvre.resume }}</p>{% endif %}
+
+    <div class="grille">
+        <section class="carte" aria-labelledby="titre-dispo">
+            <h2 id="titre-dispo">Disponibilité</h2>
+            <div class="tableau">
+                <table>
+                    <thead><tr><th>Site</th><th class="nombre">En rayon</th><th class="nombre">Exemplaires</th></tr></thead>
+                    <tbody>
+                        {% for ligne in disponibilite.parSite %}
+                            <tr>
+                                <td>{{ ligne.site }}</td>
+                                <td class="nombre">
+                                    {% if ligne.disponibles > 0 %}<span class="badge badge--succes">{{ ligne.disponibles }}</span>{% else %}0{% endif %}
+                                </td>
+                                <td class="nombre">{{ ligne.fonds }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="discret">
+                {% if disponibilite.enAttente > 0 %}
+                    {{ disponibilite.enAttente }} réservation{{ disponibilite.enAttente > 1 ? 's' }} en attente.
+                {% elseif disponibilite.disponibles == 0 and disponibilite.fonds > 0 %}
+                    Tous les exemplaires sont empruntés ou réservés : vous pouvez réserver.
+                {% endif %}
+            </p>
+            {% block reservation %}{% endblock %}
+        </section>
+
+        <section class="carte" aria-labelledby="titre-editions">
+            <h2 id="titre-editions">Éditions</h2>
+            <div class="pile">
+                {% for edition in oeuvre.editions %}
+                    {% set dispo = disponibilite.parEdition[edition.id] ?? {fonds: 0, disponibles: 0} %}
+                    <article>
+                        <h3>{{ edition.editeur ?? 'Édition' }}{% if edition.annee %}, {{ edition.annee }}{% endif %}</h3>
+                        <dl class="details">
+                            {% for contribution in edition.contributions %}
+                                <dt>{{ contribution.role.libelle }}</dt><dd>{{ contribution.contributeur.nomComplet }}</dd>
+                            {% endfor %}
+                            {% if edition.isbn %}<dt>ISBN</dt><dd>{{ edition.isbn }}</dd>{% endif %}
+                            {% if edition.langue %}<dt>Langue</dt><dd>{{ edition.langue }}</dd>{% endif %}
+                            <dt>Exemplaires</dt><dd>{{ dispo.disponibles }} en rayon sur {{ dispo.fonds }}</dd>
+                        </dl>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+{% endblock %}

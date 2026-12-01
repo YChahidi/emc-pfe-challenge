@@ -52,7 +52,7 @@ final class BackOfficeTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $this->client->submitForm('Se connecter', ['_username' => 'biblio@demo.ma', '_password' => 'biblio123']);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/apres-connexion');
         $this->client->followRedirect();
         self::assertResponseRedirects('/admin');
         $this->client->followRedirect();

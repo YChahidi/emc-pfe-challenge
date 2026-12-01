@@ -15,7 +15,7 @@ final class SecurityController extends AbstractController
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
         if (null !== $this->getUser()) {
-            return $this->redirectToRoute('app_accueil');
+            return $this->redirectToRoute('app_apres_connexion');
         }
 
         return $this->render('@EasyAdmin/page/login.html.twig', [
@@ -24,11 +24,21 @@ final class SecurityController extends AbstractController
             'page_title' => 'Médiathèques d\'Agadir',
             'csrf_token_intention' => 'authenticate',
             'action' => $this->generateUrl('app_login'),
-            'target_path' => $this->generateUrl('app_accueil'),
+            'target_path' => $this->generateUrl('app_apres_connexion'),
             'username_label' => 'Adresse e-mail',
             'password_label' => 'Mot de passe',
             'sign_in_label' => 'Se connecter',
         ]);
+    }
+
+    /** Après la connexion, chacun arrive sur sa page de travail. */
+    #[Route('/apres-connexion', name: 'app_apres_connexion', methods: ['GET'])]
+    public function apresConnexion(): Response
+    {
+        return match (true) {
+            $this->isGranted('ROLE_BIBLIOTHECAIRE') => $this->redirectToRoute('admin'),
+            default => $this->redirectToRoute('app_catalogue'),
+        };
     }
 
     #[Route('/logout', name: 'app_logout')]

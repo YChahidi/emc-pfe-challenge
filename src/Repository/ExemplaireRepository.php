@@ -61,4 +61,59 @@ class ExemplaireRepository extends ServiceEntityRepository
             ->setLockMode(LockMode::PESSIMISTIC_WRITE)
             ->getResult();
     }
+
+    /**
+     * Exemplaires disponibles en rayon, par œuvre puis par site actuel.
+     *
+     * @param list<Oeuvre> $oeuvres
+     *
+     * @return array<int, array<string, int>> id d'œuvre => [nom du site => nombre disponible]
+     */
+    public function disponiblesParSitePour(array $oeuvres): array
+    {
+        if ([] === $oeuvres) {
+            return [];
+        }
+        $lignes = $this->createQueryBuilder('x')
+            ->select('IDENTITY(e.oeuvre) AS oeuvre, s.nom AS site, COUNT(x.id) AS nombre')
+            ->join('x.edition', 'e')
+            ->join('x.siteActuel', 's')
+            ->where('e.oeuvre IN (:oeuvres)')
+            ->andWhere('x.statut = :disponible')
+            ->setParameter('oeuvres', $oeuvres)
+            ->setParameter('disponible', StatutExemplaire::DISPONIBLE)
+            ->groupBy('e.oeuvre, s.id')
+            ->orderBy('s.nom')
+            ->getQuery()
+            ->getArrayResult();
+
+        $resultat = [];
+        foreach ($lignes as $ligne) {
+            $resultat[(int) $ligne['oeuvre']][$ligne['site']] = (int) $ligne['nombre'];
+        }
+
+        return $resultat;
+    }
+
+    /**
+     * Exemplaires d'une œuvre encore au fonds (ni perdus ni retirés), avec édition et sites.
+     *
+     * @return list<Exemplaire>
+     */
+    public function auFondsPourOeuvre(Oeuvre $oeuvre): array
+    {
+        return $this->createQueryBuilder('x')
+            ->addSelect('e', 'sa', 'sr')
+            ->join('x.edition', 'e')
+            ->join('x.siteActuel', 'sa')
+            ->join('x.siteRattachement', 'sr')
+            ->where('e.oeuvre = :oeuvre')
+            ->andWhere('x.statut NOT IN (:horsFonds)')
+            ->setParameter('oeuvre', $oeuvre)
+            ->setParameter('horsFonds', [StatutExemplaire::PERDU, StatutExemplaire::RETIRE])
+            ->orderBy('e.annee', 'DESC')
+            ->addOrderBy('x.codeBarre', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ texte ? 'Recherche « ' ~ texte ~ ' »' : 'Catalogue' }}{% endblock %}
+
+{% block body %}
+    <h1>Catalogue</h1>
+    <form class="carte" method="get" action="{{ path('app_catalogue') }}" role="search">
+        <div class="champs">
+            <div style="grid-column: span 2">
+                <label for="q">Rechercher</label>
+                <input id="q" name="q" type="search" value="{{ texte }}" placeholder="Titre, auteur ou ISBN">
+            </div>
+            <div>
+                <label for="champ">Dans</label>
+                <select id="champ" name="champ">
+                    {% for valeur, libelle in {tout: 'Tout', titre: 'Titre', auteur: 'Auteur', isbn: 'ISBN'} %}
+                        <option value="{{ valeur }}" {{ champ == valeur ? 'selected' }}>{{ libelle }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="type">Type</label>
+                <select id="type" name="type">
+                    <option value="">Tous</option>
+                    {% for t in types %}
+                        <option value="{{ t.value }}" {{ type == t ? 'selected' }}>{{ t.libelle }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div><button class="bouton" type="submit">Rechercher</button></div>
+        </div>
+    </form>
+
+    <p class="discret" aria-live="polite">
+        {{ total }} œuvre{{ total > 1 ? 's' }}{{ texte or type ? ' trouvée' ~ (total > 1 ? 's') }}
+    </p>
+
+    {% if oeuvres is empty %}
+        <div class="carte">Aucune œuvre ne correspond à cette recherche.</div>
+    {% else %}
+        <ul class="resultats">
+            {% for oeuvre in oeuvres %}
+                {% set dispo = disponibles[oeuvre.id] ?? {} %}
+                <li class="resultat">
+                    <div>
+                        <h3><a href="{{ path('app_oeuvre', {id: oeuvre.id}) }}">{{ oeuvre.titre }}</a></h3>
+                        <span class="badge">{{ oeuvre.type.libelle }}</span>
+                        {% set auteurs = [] %}
+                        {% for edition in oeuvre.editions %}{% for c in edition.contributions %}{% if c.role.value in ['AUTEUR', 'REALISATEUR'] and c.contributeur.nomComplet not in auteurs %}{% set auteurs = auteurs|merge([c.contributeur.nomComplet]) %}{% endif %}{% endfor %}{% endfor %}
+                        {% if auteurs %}<span class="discret">{{ auteurs|join(', ') }}</span>{% endif %}
+                    </div>
+                    <div>
+                        {% if dispo is empty %}
+                            <span class="badge badge--alerte">Aucun exemplaire disponible</span>
+                        {% else %}
+                            {% for site, nombre in dispo %}
+                                <span class="badge badge--succes">{{ site|replace({'Médiathèque ': ''}) }} : {{ nombre }}</span>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+
+        {% if pages > 1 %}
+            {% set criteres = {q: texte, champ: champ, type: type ? type.value : ''} %}
+            <nav class="pagination" aria-label="Pages de résultats">
+                {% if page > 1 %}<a class="bouton bouton--secondaire bouton--petit" href="{{ path('app_catalogue', criteres|merge({page: page - 1})) }}">← Précédente</a>{% endif %}
+                <span class="discret">Page {{ page }} sur {{ pages }}</span>
+                {% if page < pages %}<a class="bouton bouton--secondaire bouton--petit" href="{{ path('app_catalogue', criteres|merge({page: page + 1})) }}">Suivante →</a>{% endif %}
+            </nav>
+        {% endif %}
+    {% endif %}
+{% endblock %}
