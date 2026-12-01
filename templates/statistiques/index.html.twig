@@ -1,0 +1,71 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Statistiques{% endblock %}
+
+{% macro rotation(lignes, entete) %}
+    {% set max = max(lignes|map(l => l.taux)|merge([0.01])) %}
+    <div class="tableau">
+        <table>
+            <thead><tr><th>{{ entete }}</th><th class="nombre">Prêts</th><th class="nombre">Exemplaires</th><th class="nombre">Rotation</th><th style="width:35%"><span class="sr-only">Graphique</span></th></tr></thead>
+            <tbody>
+                {% for l in lignes %}
+                    <tr>
+                        <td>{{ l.libelle }}</td>
+                        <td class="nombre">{{ l.prets }}</td>
+                        <td class="nombre">{{ l.exemplaires }}</td>
+                        <td class="nombre">{{ l.taux|number_format(2, ',', ' ') }}</td>
+                        <td aria-hidden="true"><div class="barre" style="width: {{ (l.taux / max * 100)|round }}%"></div></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endmacro %}
+{% import _self as m %}
+
+{% block body %}
+    <h1>Statistiques</h1>
+    <form class="carte" method="get" action="{{ path('app_statistiques') }}">
+        <div class="champs">
+            <div><label for="du">Du</label><input id="du" name="du" type="date" value="{{ du|date('Y-m-d') }}" required></div>
+            <div><label for="au">Au</label><input id="au" name="au" type="date" value="{{ au|date('Y-m-d') }}" required></div>
+            <div><button class="bouton" type="submit">Afficher</button></div>
+        </div>
+    </form>
+
+    <p class="discret">
+        Du {{ du|date('d/m/Y') }} au {{ au|date('d/m/Y') }} : {{ stats.total.prets }} prêts pour {{ stats.total.exemplaires }} exemplaires au fonds,
+        soit une rotation de <strong>{{ stats.total.taux|number_format(2, ',', ' ') }}</strong>.
+        La rotation est le nombre de prêts par exemplaire sur la période.
+    </p>
+
+    <div class="grille">
+        <section class="carte" aria-labelledby="titre-type"><h2 id="titre-type">Rotation par type</h2>{{ m.rotation(stats.parType, 'Type') }}</section>
+        <section class="carte" aria-labelledby="titre-site"><h2 id="titre-site">Rotation par site</h2>{{ m.rotation(stats.parSite, 'Site') }}</section>
+    </div>
+
+    <div class="grille" style="margin-top:1rem">
+        <section class="carte" aria-labelledby="titre-top">
+            <h2 id="titre-top">Les plus empruntés</h2>
+            {% if stats.plusEmpruntes is empty %}
+                <p class="discret">Aucun prêt sur la période.</p>
+            {% else %}
+                <ol>
+                    {% for o in stats.plusEmpruntes %}
+                        <li><a href="{{ path('app_oeuvre', {id: o.id}) }}">{{ o.titre }}</a> <span class="badge">{{ o.type.libelle }}</span> — {{ o.nombre }} prêt{{ o.nombre > 1 ? 's' }}</li>
+                    {% endfor %}
+                </ol>
+            {% endif %}
+        </section>
+
+        <section class="carte" aria-labelledby="titre-jamais">
+            <h2 id="titre-jamais">Jamais empruntés ({{ stats.jamaisEmpruntes.total }})</h2>
+            <p class="discret">Œuvres du fonds sans aucun prêt sur la période{{ stats.jamaisEmpruntes.total > stats.jamaisEmpruntes.oeuvres|length ? ' (' ~ stats.jamaisEmpruntes.oeuvres|length ~ ' premières par titre)' }}.</p>
+            <ul>
+                {% for o in stats.jamaisEmpruntes.oeuvres %}
+                    <li><a href="{{ path('app_oeuvre', {id: o.id}) }}">{{ o.titre }}</a> <span class="badge">{{ o.type.libelle }}</span> <span class="discret">{{ o.exemplaires }} ex.</span></li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+{% endblock %}

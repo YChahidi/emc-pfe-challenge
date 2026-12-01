@@ -41,6 +41,7 @@ security:
         - { path: ^/login, roles: PUBLIC_ACCESS }
         - { path: ^/admin, roles: ROLE_BIBLIOTHECAIRE }
         - { path: ^/guichet, roles: ROLE_BIBLIOTHECAIRE }
+        - { path: ^/statistiques, roles: ROLE_BIBLIOTHECAIRE }
         - { path: ^/mon-compte, roles: ROLE_USER }
 
 when@test:

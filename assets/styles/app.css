@@ -103,3 +103,7 @@ dl.details dd { margin: 0; }
     th, td { padding: .5rem; }
     .carte { padding: 1rem; }
 }
+
+/* Statistiques */
+.barre { height: .75rem; min-width: 2px; border-radius: 999px; background: var(--accent); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

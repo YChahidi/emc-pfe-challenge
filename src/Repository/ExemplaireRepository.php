@@ -10,6 +10,7 @@ use App\Entity\Site;
 use App\Enum\StatutExemplaire;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -115,5 +116,42 @@ class ExemplaireRepository extends ServiceEntityRepository
             ->addOrderBy('x.codeBarre', 'ASC')
             ->getQuery()
             ->getResult();
+    }
+
+    // ——— Statistiques : fonds actuel (exemplaires ni perdus ni retirés) ———
+
+    /** @return array<string, int> valeur de TypeOeuvre => nombre d'exemplaires */
+    public function fondsParType(): array
+    {
+        $lignes = $this->auFonds()
+            ->select('o.type AS cle, COUNT(x.id) AS nombre')
+            ->join('x.edition', 'e')
+            ->join('e.oeuvre', 'o')
+            ->groupBy('o.type')
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_column(array_map(static fn (array $l) => ['cle' => $l['cle']->value, 'nombre' => (int) $l['nombre']], $lignes), 'nombre', 'cle');
+    }
+
+    /** @return array<string, int> nom du site de rattachement => nombre d'exemplaires */
+    public function fondsParSite(): array
+    {
+        $lignes = $this->auFonds()
+            ->select('s.nom AS cle, COUNT(x.id) AS nombre')
+            ->join('x.siteRattachement', 's')
+            ->groupBy('s.id')
+            ->orderBy('s.nom')
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_map('intval', array_column($lignes, 'nombre', 'cle'));
+    }
+
+    private function auFonds(): QueryBuilder
+    {
+        return $this->createQueryBuilder('x')
+            ->where('x.statut NOT IN (:horsFonds)')
+            ->setParameter('horsFonds', [StatutExemplaire::PERDU, StatutExemplaire::RETIRE]);
     }
 }

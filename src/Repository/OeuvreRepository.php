@@ -8,6 +8,9 @@ use App\Entity\Oeuvre;
 use App\Entity\Edition;
 use App\Enum\TypeOeuvre;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use App\Entity\Pret;
+use App\Entity\Exemplaire;
+use App\Enum\StatutExemplaire;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -63,5 +66,37 @@ class OeuvreRepository extends ServiceEntityRepository
         $qb->setFirstResult(($page - 1) * $parPage)->setMaxResults($parPage);
 
         return new Paginator($qb->getQuery(), fetchJoinCollection: false);
+    }
+
+    /**
+     * Œuvres du fonds (au moins un exemplaire ni perdu ni retiré) sans aucun prêt commencé entre $du et $au.
+     *
+     * @return array{total: int, oeuvres: list<array{id: int, titre: string, type: TypeOeuvre, exemplaires: int}>}
+     */
+    public function jamaisEmprunteesEntre(\DateTimeImmutable $du, \DateTimeImmutable $au, int $limite = 50): array
+    {
+        $qb = $this->createQueryBuilder('o')
+            ->select('o.id AS id, o.titre AS titre, o.type AS type, COUNT(x.id) AS exemplaires')
+            ->join(Edition::class, 'e', 'WITH', 'e.oeuvre = o')
+            ->join(Exemplaire::class, 'x', 'WITH', 'x.edition = e AND x.statut NOT IN (:horsFonds)')
+            ->where('NOT EXISTS (
+                SELECT 1 FROM '.Pret::class.' p JOIN p.exemplaire px JOIN px.edition pe
+                WHERE pe.oeuvre = o AND p.debut >= :du AND p.debut < :lendemain
+            )')
+            ->setParameter('horsFonds', [StatutExemplaire::PERDU, StatutExemplaire::RETIRE])
+            ->setParameter('du', $du->setTime(0, 0))
+            ->setParameter('lendemain', $au->setTime(0, 0)->modify('+1 day'))
+            ->groupBy('o.id')
+            ->orderBy('o.titre', 'ASC');
+
+        $toutes = $qb->getQuery()->getArrayResult();
+
+        return [
+            'total' => \count($toutes),
+            'oeuvres' => array_map(
+                static fn (array $l) => ['id' => (int) $l['id'], 'titre' => $l['titre'], 'type' => $l['type'], 'exemplaires' => (int) $l['exemplaires']],
+                \array_slice($toutes, 0, $limite),
+            ),
+        ];
     }
 }
