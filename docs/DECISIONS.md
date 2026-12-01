@@ -33,3 +33,10 @@ Table d'association `Contribution (edition, contributeur, role)`, le rôle étan
 - Perte : pénalité égale au prix de remplacement ; exemplaire `PERDU`.
 - Abonnement expiré : plus de nouveau prêt ni de réservation, les retours restent possibles.
 - Prolongation : refusée si une réservation est en attente sur l'œuvre, si le prêt est en retard, ou si le maximum de la formule est atteint.
+
+## Données de démonstration (fixtures)
+
+- **Foundry + Faker, seed fixe, dates relatives au jour du chargement** : la démo montre toujours des prêts en retard et des retraits à venir, quel que soit le jour.
+- **Catalogue réel partiel** : une cinquantaine d'œuvres réelles (auteurs, traducteurs, années de première publication exacts). Rééditions plausibles et ISBN générés : ce ne sont pas des références bibliographiques. Pas d'ISBN pour les DVD ni pour les éditions antérieures à 1970.
+- *Hypothèse à confirmer (service de perte)* : la déclaration de perte clôt le prêt (`retour` = date de déclaration) et crée une pénalité `PERTE` égale au prix de remplacement.
+- *Hypothèse à confirmer (service de transfert)* : pendant un transfert lié à une réservation, celle-ci reste `EN_ATTENTE` avec l'exemplaire déjà attribué ; elle passe `A_RETIRER` à la réception (le délai de 7 jours démarre alors).

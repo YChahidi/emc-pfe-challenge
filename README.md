@@ -1,2 +1,46 @@
-# emc-pfe-challenge
-pfe
+# Réseau de médiathèques — PFE Challenge EMC (sujet 4)
+
+Application Symfony 7.4 / PHP 8.3 / MySQL 8 de gestion d'un réseau de deux médiathèques à Agadir :
+catalogue (œuvres, éditions, exemplaires), adhérents, prêts, réservations, pénalités et transferts entre sites.
+
+Documentation : [modèle de données](docs/MODELE.md) · [journal des décisions](docs/DECISIONS.md).
+
+## Installation (dev)
+
+```bash
+composer install
+# identifiants MySQL réels dans .env.local (non versionné), par ex. :
+# DATABASE_URL="mysql://utilisateur:motdepasse@127.0.0.1:3306/app?serverVersion=8.0&charset=utf8mb4"
+php bin/console doctrine:migrations:migrate
+php bin/console doctrine:fixtures:load      # données de démonstration (~6 s ; plus rapide avec --no-debug)
+```
+
+## Données de démonstration
+
+Générées par `src/Story/AppStory.php` (Foundry + Faker, seed fixe), avec des dates relatives au jour du chargement :
+
+- 2 sites : Médiathèque Centre et Médiathèque Talborjt ; 3 formules : Jeune, Standard, Famille ;
+- 300 œuvres (livres, BD, DVD), 400 éditions, 600 exemplaires — dont une cinquantaine d'œuvres réelles
+  (Camus, Ben Jelloun, Choukri, Slimani, Maalouf, Hergé, Satrapi, Ayouch, Touzani…) ;
+- 150 adhérents (dont ~15 % d'abonnements expirés), ~700 prêts rendus, ~90 prêts en cours dont 14 en retard,
+  des réservations (en file, à retirer, en transit, historiques), des pénalités et des transferts.
+
+Les rééditions et les ISBN du catalogue de démo sont fictifs (ISBN à clé valide), sauf L'Étranger en Folio.
+
+### Comptes de démo
+
+| E-mail | Mot de passe | Rôle | Remarque |
+|---|---|---|---|
+| `admin@demo.ma` | `admin123` | `ROLE_ADMIN` | |
+| `biblio@demo.ma` | `biblio123` | `ROLE_BIBLIOTHECAIRE` | |
+| `adherent@demo.ma` | `adherent123` | `ROLE_USER` | Salma Amrani, carte AGA-00001 : 2 prêts en cours, 1 réservation en file |
+
+L'adhérent **AGA-00002** a plus de 20 MAD de pénalités impayées (cas « prêts bloqués »).
+
+> Mots de passe volontairement simples : comptes de démonstration uniquement, jamais en production.
+
+## Tests
+
+```bash
+php bin/phpunit
+```
