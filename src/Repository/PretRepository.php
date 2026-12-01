@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\Pret;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -16,5 +17,26 @@ class PretRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Pret::class);
+    }
+
+    public function compterEnCours(): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->where('p.retour IS NULL')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** Prêts en cours dont l'échéance (dernier jour inclus) est passée à la date donnée. */
+    public function compterEnRetard(\DateTimeImmutable $le): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->where('p.retour IS NULL')
+            ->andWhere('p.echeance < :jour')
+            ->setParameter('jour', $le->setTime(0, 0), Types::DATE_IMMUTABLE)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 }

@@ -136,4 +136,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
         // @deprecated, to be removed when upgrading to Symfony 8
     }
+
+    public function __toString(): string
+    {
+        return (string) $this->email;
+    }
 }

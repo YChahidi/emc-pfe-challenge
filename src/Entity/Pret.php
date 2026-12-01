@@ -134,4 +134,9 @@ class Pret
     {
         return $this->joursDeRetardLe($date) > 0;
     }
+
+    public function __toString(): string
+    {
+        return $this->exemplaire->getCodeBarre().' — '.$this->adherent->getNomComplet().' ('.$this->debut->format('d/m/Y').')';
+    }
 }

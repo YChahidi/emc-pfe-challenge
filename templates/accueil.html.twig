@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <main style="max-width: 40rem; margin: 4rem auto; font-family: system-ui, sans-serif; line-height: 1.5; padding: 0 1rem;">
+        <h1>Médiathèques d'Agadir</h1>
+        {% if app.user %}
+            <p>Bonjour {{ app.user.adherent ? app.user.adherent.prenom : app.user.userIdentifier }}.</p>
+            <p>L'espace adhérent (prêts, réservations, pénalités) arrive bientôt.</p>
+            <p><a href="{{ path('app_logout') }}">Se déconnecter</a></p>
+        {% else %}
+            <p>Réseau des médiathèques Centre et Talborjt.</p>
+            <p><a href="{{ path('app_login') }}">Se connecter</a></p>
+        {% endif %}
+    </main>
+{% endblock %}

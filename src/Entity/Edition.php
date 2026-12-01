@@ -204,4 +204,11 @@ class Edition
 
         return $resultat;
     }
+
+    public function __toString(): string
+    {
+        $details = array_filter([$this->editeur, $this->annee, $this->isbn]);
+
+        return $this->oeuvre->getTitre().([] === $details ? '' : ' ('.implode(', ', $details).')');
+    }
 }

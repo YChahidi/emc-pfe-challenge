@@ -17,4 +17,21 @@ class ExemplaireRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, Exemplaire::class);
     }
+
+    /** @return array<string, int> nombre d'exemplaires par valeur de statut */
+    public function compterParStatut(): array
+    {
+        $lignes = $this->createQueryBuilder('e')
+            ->select('e.statut AS statut, COUNT(e.id) AS nombre')
+            ->groupBy('e.statut')
+            ->getQuery()
+            ->getArrayResult();
+
+        $resultat = [];
+        foreach ($lignes as $ligne) {
+            $resultat[$ligne['statut']->value] = (int) $ligne['nombre'];
+        }
+
+        return $resultat;
+    }
 }

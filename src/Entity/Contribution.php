@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\Enum\RoleContribution;
 use App\Repository\ContributionRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 /**
  * Participation d'un contributeur à une édition, avec un rôle.
@@ -14,6 +15,7 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: ContributionRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_contribution_edition_contributeur_role', columns: ['edition_id', 'contributeur_id', 'role'])]
+#[UniqueEntity(fields: ['edition', 'contributeur', 'role'], message: 'Ce contributeur a déjà ce rôle sur cette édition.', errorPath: 'role')]
 class Contribution
 {
     #[ORM\Id]
@@ -58,5 +60,10 @@ class Contribution
     public function getRole(): RoleContribution
     {
         return $this->role;
+    }
+
+    public function __toString(): string
+    {
+        return $this->contributeur->getNomComplet().' — '.$this->role->libelle();
     }
 }

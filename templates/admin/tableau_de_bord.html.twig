@@ -1,0 +1,28 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title 'Tableau de bord' %}
+
+{% block main %}
+    <div class="row g-3">
+        {% set indicateurs = [
+            { titre: 'Exemplaires disponibles', valeur: exemplairesDisponibles ~ ' / ' ~ exemplairesTotal, couleur: 'success' },
+            { titre: 'Prêts en cours', valeur: pretsEnCours, couleur: 'primary' },
+            { titre: 'Prêts en retard', valeur: pretsEnRetard, couleur: pretsEnRetard > 0 ? 'danger' : 'success' },
+            { titre: 'Réservations en attente', valeur: reservationsEnAttente, couleur: 'info' },
+            { titre: 'Documents à retirer', valeur: reservationsARetirer, couleur: 'warning' },
+            { titre: 'Pénalités impayées', valeur: penalitesImpayees|number_format(2, ',', ' ') ~ ' MAD', couleur: 'secondary' },
+        ] %}
+        {% for indicateur in indicateurs %}
+            <div class="col-12 col-sm-6 col-xl-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <p class="mb-1 text-muted">{{ indicateur.titre }}</p>
+                        <p class="fs-3 fw-semibold mb-0">
+                            <twig:ea:Badge color="{{ indicateur.couleur }}" variant="dot">{{ indicateur.valeur }}</twig:ea:Badge>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

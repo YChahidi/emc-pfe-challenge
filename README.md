@@ -39,6 +39,18 @@ L'adhérent **AGA-00002** a plus de 20 MAD de pénalités impayées (cas « prê
 
 > Mots de passe volontairement simples : comptes de démonstration uniquement, jamais en production.
 
+## Back-office
+
+`php -S 127.0.0.1:8000 -t public` (ou `symfony serve`), puis http://127.0.0.1:8000/login avec `biblio@demo.ma` / `biblio123`.
+
+- `/admin` (EasyAdmin 5), réservé à `ROLE_BIBLIOTHECAIRE` (`ROLE_ADMIN` en hérite) : tableau de bord
+  (disponibilités, prêts en cours et en retard, réservations, impayés) et CRUD du catalogue, des adhérents,
+  des formules et des sites.
+- Prêts, réservations, pénalités et transferts sont **en lecture seule**, de même que le statut et le site
+  actuel des exemplaires : ils ne changeront que par les services métier.
+- Pas de suppression (historique et clés étrangères), sauf pour les contributions.
+- Prérequis : extension PHP `intl` (installée par le Dockerfile du devcontainer).
+
 ## Tests
 
 Base de test `app_test` (identifiants dans `.env.test.local`, non versionné) :
