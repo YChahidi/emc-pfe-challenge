@@ -49,3 +49,15 @@ Table d'association `Contribution (edition, contributeur, role)`, le rôle étan
 - **En dev Codespaces**, le risque est acceptable : le port n'est exposé que via le proxy GitHub, authentifié et privé par défaut, et l'application ne contient que des données de démo.
 - **En production**, `TRUSTED_PROXIES` doit contenir seulement l'adresse ou la plage CIDR du reverse proxy / load balancer réel (jamais `REMOTE_ADDR` si le serveur est joignable directement), et le serveur web doit n'accepter que les noms d'hôte attendus (`framework.trusted_hosts` en complément).
 - **Vérifié** : avec la variable, `GET /admin` envoyé avec `X-Forwarded-Host`/`X-Forwarded-Proto` redirige vers `https://<hôte Codespaces>/login` ; sans elle, les en-têtes sont ignorés (`http://127.0.0.1:<port>/login`).
+
+## Services métier (niveau 2)
+
+Les règles vivent dans `src/Service/`, les valeurs paramétrables (0,50 MAD/jour, seuil de 20 MAD, 7 jours de retrait) dans `config/services.yaml` (`App\Service\ReglesMetier`). Un refus lève `App\Exception\RegleMetierException`, dont le message en français est destiné à l'interface. L'heure vient du service `clock` (Symfony Clock), figée dans les tests.
+
+### Emprunt (`PretService::emprunter`)
+
+- **Conditions** : abonnement actif (dernier jour inclus), impayés **strictement** supérieurs à 20 MAD bloquants (20,00 MAD pile n'empêche pas d'emprunter), quota de prêts en cours de la formule, exemplaire `DISPONIBLE` ou `MIS_DE_COTE` pour cet adhérent.
+- **Échéance** = jour de l'emprunt + durée de la formule (dernier jour inclus pour rendre sans retard).
+- **Réservation honorée** : emprunter l'exemplaire mis de côté passe la réservation `A_RETIRER` en `HONOREE`. Si l'adhérent emprunte directement un exemplaire disponible d'une œuvre qu'il attendait (réservation encore en file), cette réservation est aussi honorée, pour ne pas lui attribuer un second exemplaire plus tard.
+- **Concurrence** : transaction et verrou pessimiste (`SELECT … FOR UPDATE` via `EntityManager::refresh(…, PESSIMISTIC_WRITE)`) sur l'adhérent puis l'exemplaire ; l'état est relu en base après verrouillage. Ordre de verrouillage commun à tous les services (adhérent → exemplaire → réservations) pour éviter les interblocages ; un délai d'attente de verrou ou un interblocage MySQL devient un message « en cours de traitement sur un autre poste ».
+- Un refus métier ne modifie rien (règles vérifiées avant toute écriture) et ne ferme pas l'EntityManager (`TransactionMetier` plutôt que `wrapInTransaction()`).

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Pret;
+use App\Entity\Adherent;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -38,5 +39,10 @@ class PretRepository extends ServiceEntityRepository
             ->setParameter('jour', $le->setTime(0, 0), Types::DATE_IMMUTABLE)
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    public function compterEnCoursPour(Adherent $adherent): int
+    {
+        return $this->count(['adherent' => $adherent, 'retour' => null]);
     }
 }
