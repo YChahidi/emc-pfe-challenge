@@ -52,7 +52,7 @@ final class RetourServiceTest extends ServiceTestCase
         self::assertCount(1, $penalites);
         self::assertSame(TypePenalite::RETARD, $penalites[0]->getType());
         self::assertSame('5.00', $penalites[0]->getMontant());
-        self::assertFalse($penalites[0]->estPayee());
+        self::assertFalse($penalites[0]->isPayee());
         self::assertSame($adherent->getId(), $penalites[0]->getAdherent()->getId());
         self::assertSame($pret->getId(), $penalites[0]->getPret()?->getId());
     }

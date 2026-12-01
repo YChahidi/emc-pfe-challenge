@@ -81,7 +81,7 @@ class Penalite
         return $this->creeeLe;
     }
 
-    public function estPayee(): bool
+    public function isPayee(): bool
     {
         return $this->payee;
     }

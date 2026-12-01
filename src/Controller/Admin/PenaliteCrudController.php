@@ -61,9 +61,8 @@ final class PenaliteCrudController extends AbstractCrudController
             ->renderAsBadges(ChoixEnum::badges(['RETARD' => 'warning', 'PERTE' => 'danger', 'DEGRADATION' => 'info']));
         yield NumberField::new('montant', 'Montant (MAD)')->setStoredAsString()->setNumDecimals(2);
         yield DateTimeField::new('creeeLe', 'Le');
-        // Propriété « payee », accesseur estPayee() : on lit la propriété directement.
-        yield BooleanField::new('payee', 'Payée')->renderAsSwitch(false)
-            ->formatValue(static fn ($valeur, ?Penalite $penalite) => $penalite?->estPayee());
+        // Lecture seule (renderAsSwitch(false)) : l'encaissement passera par un service.
+        yield BooleanField::new('payee', 'Payée')->renderAsSwitch(false);
         yield AssociationField::new('pret', 'Prêt d\'origine')->hideOnIndex();
     }
 }

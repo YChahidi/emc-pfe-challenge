@@ -174,6 +174,22 @@ final class BackOfficeTest extends WebTestCase
         self::assertNull($this->entityManager()->getRepository(Exemplaire::class)->findOneBy(['codeBarre' => 'EX-INCOMPLET']));
     }
 
+    /** Régression : la colonne « Payée » affichait « Inaccessible » (accesseur estPayee() non reconnu par PropertyAccess). */
+    public function testLaColonnePayeeDesPenalitesAfficheOuiOuNon(): void
+    {
+        PenaliteFactory::createOne(['payee' => true]);
+        PenaliteFactory::createOne(['payee' => false]);
+        $this->connecterBibliothecaire();
+
+        $crawler = $this->client->request('GET', '/admin/penalite');
+
+        self::assertResponseIsSuccessful();
+        $colonne = $crawler->filter('td[data-column="payee"]')->each(static fn ($td) => trim($td->text()));
+        self::assertCount(2, $colonne);
+        self::assertStringNotContainsStringIgnoringCase('inaccessible', implode(' ', $colonne));
+        self::assertEqualsCanonicalizing(['Oui', 'Non'], $colonne);
+    }
+
     public function testLesPretsSontEnLectureSeule(): void
     {
         $this->connecterBibliothecaire();
