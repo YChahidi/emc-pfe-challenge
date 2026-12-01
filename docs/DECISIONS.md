@@ -71,3 +71,9 @@ Les règles vivent dans `src/Service/`, les valeurs paramétrables (0,50 MAD/jou
   2. sinon, exemplaire hors de son site de rattachement → transfert `RETOUR_SITE_ORIGINE`, `EN_TRANSIT` ;
   3. sinon → `DISPONIBLE`.
 - Une réservation dont l'exemplaire est déjà en route n'est pas servie une seconde fois.
+
+### Prolongation (`PretService::prolonger`)
+
+- Nouvelle échéance = **échéance actuelle** + durée de prêt de la formule (et non « aujourd'hui + durée ») : prolonger tôt ne fait pas perdre de jours.
+- Refusée si : le prêt est en retard (prolonger le jour même de l'échéance reste possible), le maximum de prolongations de la formule est atteint, ou quelqu'un attend l'œuvre en file. Une réservation déjà servie par un autre exemplaire (en transit) n'empêche pas de prolonger.
+- *Choix* : l'abonnement expiré et les impayés **ne bloquent pas** la prolongation, qui n'est pas un nouveau prêt ; les règles de DECISIONS.md ne listent que les trois refus ci-dessus. Modifiable si le client le souhaite.

@@ -74,6 +74,44 @@ final readonly class PretService
         }, $exemplaire);
     }
 
+    /**
+     * Prolonge un prêt d'une durée de prêt de la formule, à partir de l'échéance actuelle.
+     *
+     * Refusée si le prêt est en retard, si le maximum de prolongations de la formule est atteint,
+     * ou si quelqu'un attend l'œuvre (réservation en file).
+     *
+     * @throws RegleMetierException
+     */
+    public function prolonger(Pret $pret): Pret
+    {
+        $exemplaire = $pret->getExemplaire();
+
+        return $this->transaction->executer(function () use ($pret, $exemplaire): Pret {
+            // Même verrou que le retour : on ne prolonge pas un prêt en train d'être rendu.
+            $this->em->refresh($exemplaire, LockMode::PESSIMISTIC_WRITE);
+            $this->em->refresh($pret);
+            $maintenant = $this->horloge->now();
+
+            if (!$pret->estEnCours()) {
+                throw RegleMetierException::pretDejaClos($pret);
+            }
+            $joursDeRetard = $pret->joursDeRetardLe($maintenant);
+            if ($joursDeRetard > 0) {
+                throw RegleMetierException::prolongationPretEnRetard($pret, $joursDeRetard);
+            }
+            $formule = $pret->getAdherent()->getFormule();
+            if ($pret->getNbProlongations() >= $formule->getMaxProlongations()) {
+                throw RegleMetierException::prolongationMaximumAtteint($pret);
+            }
+            $oeuvre = $exemplaire->getEdition()->getOeuvre();
+            if ($this->reservations->compterEnFilePour($oeuvre) > 0) {
+                throw RegleMetierException::prolongationOeuvreReservee($oeuvre);
+            }
+
+            return $pret->prolonger($pret->getEcheance()->modify('+'.$formule->getDureePretJours().' days'));
+        }, $exemplaire);
+    }
+
     private function reservationMiseDeCotePour(Adherent $adherent, Exemplaire $exemplaire): Reservation
     {
         $reservation = $this->reservations->trouverARetirerPour($exemplaire);

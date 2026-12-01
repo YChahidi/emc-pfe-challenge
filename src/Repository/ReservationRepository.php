@@ -78,4 +78,10 @@ class ReservationRepository extends ServiceEntityRepository
             ->setLockMode(LockMode::PESSIMISTIC_WRITE)
             ->getOneOrNullResult();
     }
+
+    /** Nombre d'adhérents qui attendent l'œuvre (EN_ATTENTE sans exemplaire attribué). */
+    public function compterEnFilePour(Oeuvre $oeuvre): int
+    {
+        return $this->count(['oeuvre' => $oeuvre, 'statut' => StatutReservation::EN_ATTENTE, 'exemplaire' => null]);
+    }
 }
