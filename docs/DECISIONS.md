@@ -106,3 +106,11 @@ Les règles vivent dans `src/Service/`, les valeurs paramétrables (0,50 MAD/jou
 - **Test réellement parallèle (deux processus)** : `symfony/process` lance deux processus PHP indépendants (`tests/Concurrence/emprunter.php`, chacun son noyau Symfony et sa connexion), synchronisés par une barrière temporelle, qui empruntent le même exemplaire au même instant ; sur trois manches, exactement un réussit et l'autre reçoit « n'est pas disponible (statut : emprunté) », avec un seul prêt en base.
 - **Les tests détectent bien l'absence de verrou** : en retirant temporairement `PESSIMISTIC_WRITE` d'`emprunter`, les deux tests échouent (3 essais sur 3 ; le test parallèle obtient deux prêts du même exemplaire).
 - Limite connue : un test parallèle peut en théorie passer par chance si les deux processus ne se chevauchent pas ; c'est pourquoi le test déterministe est la preuve principale, et le test parallèle la confirmation en conditions réelles.
+
+## Interface et sécurité (niveau 3)
+
+- **Rôles** : `ROLE_ADMIN` ⊃ `ROLE_BIBLIOTHECAIRE` ⊃ `ROLE_USER`. Catalogue public ; `/guichet`, `/statistiques` et `/admin` réservés au personnel ; `/mon-compte` aux comptes liés à une fiche adhérent. Défense en profondeur : `access_control` par préfixe et `#[IsGranted]` sur chaque contrôleur.
+- **IDOR** : un prêt ou une réservation désigné dans l'URL doit appartenir à l'adhérent connecté (`ProprietaireVoter`). Sinon **404 plutôt que 403**, pour ne pas révéler l'existence du dossier. Testé avec un jeton CSRF valide, pour prouver que c'est bien le contrôle de propriété qui bloque.
+- **CSRF** : toutes les actions POST portent un jeton (`#[IsCsrfTokenValid]`), propre à chaque dossier côté adhérent (`prolonger-<id>`, `annuler-<id>`, `reserver-<id>`). Symfony traite un jeton absent ou faux comme une erreur d'authentification : **redirection vers `/login`**, sans aucun effet. Formulaires EasyAdmin : jeton des formulaires Symfony (réponse 422).
+- **Exhaustivité** : un test parcourt toutes les routes et échoue si une route n'est ni publique déclarée ni couverte par la matrice d'accès, ou si une action POST n'a pas de test CSRF.
+- **Après un POST**, redirection 303 (modèle POST → redirection → GET, attendu par Turbo) avec message flash ; les refus métier affichent le message de `RegleMetierException`.
