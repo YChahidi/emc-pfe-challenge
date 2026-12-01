@@ -52,10 +52,15 @@ class Edition
     #[ORM\OneToMany(targetEntity: Contribution::class, mappedBy: 'edition', cascade: ['persist'], orphanRemoval: true)]
     private Collection $contributions;
 
+    /** @var Collection<int, Exemplaire> */
+    #[ORM\OneToMany(targetEntity: Exemplaire::class, mappedBy: 'edition')]
+    private Collection $exemplaires;
+
     public function __construct(Oeuvre $oeuvre)
     {
         $this->oeuvre = $oeuvre;
         $this->contributions = new ArrayCollection();
+        $this->exemplaires = new ArrayCollection();
         $oeuvre->ajouterEdition($this);
     }
 
@@ -167,6 +172,24 @@ class Edition
         $this->contributions->removeElement($contribution);
 
         return $this;
+    }
+
+    /** @return Collection<int, Exemplaire> */
+    public function getExemplaires(): Collection
+    {
+        return $this->exemplaires;
+    }
+
+    /**
+     * Appelée par le constructeur d'Exemplaire.
+     *
+     * @internal
+     */
+    public function ajouterExemplaire(Exemplaire $exemplaire): void
+    {
+        if (!$this->exemplaires->contains($exemplaire)) {
+            $this->exemplaires->add($exemplaire);
+        }
     }
 
     /** @return list<Contributeur> */

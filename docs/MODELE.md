@@ -28,14 +28,14 @@ erDiagram
     EDITION { int id string isbn "unique, nullable" string editeur int annee string langue string couvertureUrl }
     CONTRIBUTEUR { int id string nom string prenom }
     CONTRIBUTION { int id enum role "AUTEUR|TRADUCTEUR|ILLUSTRATEUR|REALISATEUR" }
-    EXEMPLAIRE { int id string codeBarre "unique" enum statut enum etat "BON|USE|ABIME" }
+    EXEMPLAIRE { int id string codeBarre "unique" enum statut enum etat "BON|USE|ABIME" decimal prixRemplacement }
     FORMULE { int id string nom int maxPrets int dureePretJours int maxProlongations int maxReservations decimal prixAnnuel }
     USER { int id string email "unique" json roles string password }
     ADHERENT { int id string numeroCarte "unique" string nom string prenom date finAbonnement }
     PRET { int id datetime debut date echeance datetime retour "nullable" int nbProlongations }
-    RESERVATION { int id datetime creeeLe enum statut date limiteRetrait "nullable" }
+    RESERVATION { int id datetime creeeLe enum statut "EN_ATTENTE|A_RETIRER|HONOREE|ANNULEE|EXPIREE" date limiteRetrait "nullable" }
     PENALITE { int id enum type "RETARD|PERTE|DEGRADATION" decimal montant datetime creeeLe bool payee }
-    TRANSFERT { int id datetime envoyeLe datetime recuLe "nullable" enum motif }
+    TRANSFERT { int id datetime envoyeLe datetime recuLe "nullable" enum motif "RESERVATION|RETOUR_SITE_ORIGINE|REEQUILIBRAGE" }
 ```
 
 ## Les trois niveaux du catalogue
@@ -47,6 +47,22 @@ erDiagram
 | **Exemplaire** | L'objet physique posé sur une étagère, avec son code-barres | EX-000412, site Centre |
 
 On réserve une **œuvre** (n'importe quel exemplaire convient), on emprunte un **exemplaire**, et l'API Open Library crée des **éditions**.
+
+## Énumérations (`src/Enum/`)
+
+| Enum | Valeurs | Utilisée par |
+|---|---|---|
+| `TypeOeuvre` | `LIVRE`, `BD`, `DVD` | `Oeuvre.type` |
+| `RoleContribution` | `AUTEUR`, `TRADUCTEUR`, `ILLUSTRATEUR`, `REALISATEUR` | `Contribution.role` |
+| `StatutExemplaire` | `DISPONIBLE`, `EMPRUNTE`, `MIS_DE_COTE`, `EN_TRANSIT`, `PERDU`, `RETIRE` | `Exemplaire.statut` |
+| `EtatExemplaire` | `BON`, `USE`, `ABIME` | `Exemplaire.etat` |
+| `StatutReservation` | `EN_ATTENTE`, `A_RETIRER`, `HONOREE`, `ANNULEE`, `EXPIREE` | `Reservation.statut` |
+| `MotifTransfert` | `RESERVATION`, `RETOUR_SITE_ORIGINE`, `REEQUILIBRAGE` | `Transfert.motif` |
+| `TypePenalite` | `RETARD`, `PERTE`, `DEGRADATION` | `Penalite.type` |
+
+Réservation : `EN_ATTENTE` (dans la file) → `A_RETIRER` (exemplaire mis de côté au site de retrait, `limiteRetrait` renseignée) → `HONOREE` (retrait = prêt). Sorties : `ANNULEE` (par l'adhérent ou le bibliothécaire), `EXPIREE` (délai de retrait dépassé).
+
+`Exemplaire.prixRemplacement` (`DECIMAL(8,2)`) sert de montant à la pénalité de perte et de plafond à la pénalité de retard.
 
 ## Cycle de vie d'un exemplaire (`statut`)
 
