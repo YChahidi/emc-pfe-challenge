@@ -39,7 +39,7 @@ Table d'association `Contribution (edition, contributeur, role)`, le rôle étan
 - **Foundry + Faker, seed fixe, dates relatives au jour du chargement** : la démo montre toujours des prêts en retard et des retraits à venir, quel que soit le jour.
 - **Catalogue réel partiel** : une cinquantaine d'œuvres réelles (auteurs, traducteurs, années de première publication exacts). Rééditions plausibles et ISBN générés : ce ne sont pas des références bibliographiques. Pas d'ISBN pour les DVD ni pour les éditions antérieures à 1970.
 - *Hypothèse à confirmer (service de perte)* : la déclaration de perte clôt le prêt (`retour` = date de déclaration) et crée une pénalité `PERTE` égale au prix de remplacement.
-- *Hypothèse à confirmer (service de transfert)* : pendant un transfert lié à une réservation, celle-ci reste `EN_ATTENTE` avec l'exemplaire déjà attribué ; elle passe `A_RETIRER` à la réception (le délai de 7 jours démarre alors).
+- **Tranché (`TransfertService`, niveau 2)** : pendant un transfert lié à une réservation, celle-ci reste `EN_ATTENTE` avec l'exemplaire déjà attribué ; elle passe `A_RETIRER` à la réception (le délai de 7 jours démarre alors).
 
 ## Proxys de confiance (`trusted_proxies`)
 
@@ -84,3 +84,12 @@ Les règles vivent dans `src/Service/`, les valeurs paramétrables (0,50 MAD/jou
 - **Réserver un document disponible est permis** : l'exemplaire est attribué aussitôt — mis de côté s'il est au site de retrait (préféré), sinon envoyé par transfert. Cela couvre la réservation en ligne d'un document en rayon, et la question « réserver un document disponible uniquement dans l'autre site » (oui, avec transfert).
 - **Annuler** : possible tant que la réservation est en file, en transit ou à retirer. Un exemplaire mis de côté passe au réservant suivant (qui a ses propres 7 jours) ; un exemplaire en transit poursuit sa route et sera réattribué à sa réception. Le contrôle « qui a le droit d'annuler » (l'adhérent lui-même ou un bibliothécaire) relève de l'interface (niveau 3).
 - **Expiration** : commande `app:reservations:expirer`, à planifier chaque jour (cron). Une réservation `A_RETIRER` expire le lendemain de sa date limite ; l'exemplaire est proposé au réservant suivant, sinon redevient disponible ou repart vers son site de rattachement. Une transaction par réservation, avec relecture sous verrou (retrait ou annulation entre-temps).
+
+### Réception d'un transfert (`TransfertService::receptionner`)
+
+- **Hypothèse des fixtures confirmée** : une réservation servie par un exemplaire d'un autre site reste `EN_ATTENTE` (exemplaire attribué) pendant le trajet ; à la réception, l'exemplaire est `MIS_DE_COTE` et la réservation `A_RETIRER`, avec 7 jours de retrait **à compter de la réception**, conformément à la réponse « le délai de retrait ne démarre qu'à la réception ».
+- Réservation annulée pendant le trajet : l'exemplaire arrivé est traité comme libéré (réservant suivant, sinon retour à son site de rattachement, sinon disponible).
+- `RETOUR_SITE_ORIGINE` : l'exemplaire est d'abord proposé aux réservants (il peut être mis de côté sur place), sinon il redevient disponible.
+- `REEQUILIBRAGE` : le site d'arrivée devient le nouveau site de rattachement (sinon l'exemplaire repartirait aussitôt). Aucun service ne crée encore ce type de transfert.
+- Un transfert ne se réceptionne qu'une fois.
+

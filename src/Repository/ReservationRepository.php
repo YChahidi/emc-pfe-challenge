@@ -113,4 +113,10 @@ class ReservationRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /** Réservation EN_ATTENTE à laquelle cet exemplaire (en transit) est déjà attribué. */
+    public function trouverEnAttenteAttribueeA(Exemplaire $exemplaire): ?Reservation
+    {
+        return $this->findOneBy(['exemplaire' => $exemplaire, 'statut' => StatutReservation::EN_ATTENTE]);
+    }
 }
