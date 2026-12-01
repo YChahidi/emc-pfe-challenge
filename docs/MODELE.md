@@ -90,4 +90,6 @@ stateDiagram-v2
 - **La file de réservation est ordonnée par `creeeLe`** : le premier réservant en `EN_ATTENTE` est servi au retour.
 - **Montants en `DECIMAL(8,2)`**, jamais en `float`.
 - **Contraintes en base** en plus des validations PHP : unicité de `codeBarre`, `isbn`, `numeroCarte`, `email` ; clés étrangères partout.
+  Contraintes `CHECK` (ajoutées à la main dans la migration initiale, Doctrine ne les gère pas) : montants positifs, sites de départ et d'arrivée distincts, cohérence des dates de prêt et de transfert.
+  *Limite :* MySQL n'a pas d'index partiel, l'unicité « un seul prêt en cours par exemplaire » n'est donc pas une contrainte en base ; elle est garantie par le verrou pessimiste ci-dessous.
 - **Concurrence** : le prêt et l'attribution d'une réservation se font dans une transaction avec verrou pessimiste (`SELECT … FOR UPDATE`) sur l'exemplaire, pour éviter deux prêts simultanés du même exemplaire.
