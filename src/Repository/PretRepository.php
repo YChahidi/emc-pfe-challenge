@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\Pret;
 use App\Entity\Adherent;
+use App\Entity\Exemplaire;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -44,5 +45,10 @@ class PretRepository extends ServiceEntityRepository
     public function compterEnCoursPour(Adherent $adherent): int
     {
         return $this->count(['adherent' => $adherent, 'retour' => null]);
+    }
+
+    public function trouverEnCoursPour(Exemplaire $exemplaire): ?Pret
+    {
+        return $this->findOneBy(['exemplaire' => $exemplaire, 'retour' => null]);
     }
 }

@@ -8,6 +8,7 @@ use App\Entity\Reservation;
 use App\Entity\Adherent;
 use App\Entity\Exemplaire;
 use App\Entity\Oeuvre;
+use Doctrine\DBAL\LockMode;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use App\Enum\StatutReservation;
@@ -55,5 +56,26 @@ class ReservationRepository extends ServiceEntityRepository
     public function trouverEnFilePour(Adherent $adherent, Oeuvre $oeuvre): ?Reservation
     {
         return $this->findOneBy(['adherent' => $adherent, 'oeuvre' => $oeuvre, 'statut' => StatutReservation::EN_ATTENTE, 'exemplaire' => null]);
+    }
+
+    /**
+     * Premier réservant de la file d'une œuvre (EN_ATTENTE sans exemplaire, ordre d'arrivée).
+     * La ligne est verrouillée (FOR UPDATE) : deux retours simultanés ne servent pas le même réservant.
+     * À appeler dans une transaction.
+     */
+    public function premiereEnFile(Oeuvre $oeuvre): ?Reservation
+    {
+        return $this->createQueryBuilder('r')
+            ->where('r.oeuvre = :oeuvre')
+            ->andWhere('r.statut = :statut')
+            ->andWhere('r.exemplaire IS NULL')
+            ->setParameter('oeuvre', $oeuvre)
+            ->setParameter('statut', StatutReservation::EN_ATTENTE)
+            ->orderBy('r.creeeLe', 'ASC')
+            ->addOrderBy('r.id', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getOneOrNullResult();
     }
 }

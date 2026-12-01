@@ -61,3 +61,13 @@ Les règles vivent dans `src/Service/`, les valeurs paramétrables (0,50 MAD/jou
 - **Réservation honorée** : emprunter l'exemplaire mis de côté passe la réservation `A_RETIRER` en `HONOREE`. Si l'adhérent emprunte directement un exemplaire disponible d'une œuvre qu'il attendait (réservation encore en file), cette réservation est aussi honorée, pour ne pas lui attribuer un second exemplaire plus tard.
 - **Concurrence** : transaction et verrou pessimiste (`SELECT … FOR UPDATE` via `EntityManager::refresh(…, PESSIMISTIC_WRITE)`) sur l'adhérent puis l'exemplaire ; l'état est relu en base après verrouillage. Ordre de verrouillage commun à tous les services (adhérent → exemplaire → réservations) pour éviter les interblocages ; un délai d'attente de verrou ou un interblocage MySQL devient un message « en cours de traitement sur un autre poste ».
 - Un refus métier ne modifie rien (règles vérifiées avant toute écriture) et ne ferme pas l'EntityManager (`TransactionMetier` plutôt que `wrapInTransaction()`).
+
+### Retour (`RetourService::rendre`) et attribution (`AttributionService`)
+
+- **Retour possible sur n'importe quel site** : le bibliothécaire indique le site où l'exemplaire est déposé ; il devient le site actuel. Le retour reste toujours possible (abonnement expiré, impayés).
+- **Pénalité de retard** créée au retour : 0,50 MAD par jour après l'échéance (rendre le jour de l'échéance = 0 jour), plafonnée au prix de remplacement, rattachée au prêt et non payée. Calcul en centimes entiers (`Montant`), jamais en `float`.
+- **Attribution de l'exemplaire libéré**, logique partagée avec l'annulation, l'expiration et la réception (`AttributionService::liberer`) :
+  1. premier réservant **en file** de l'œuvre (`EN_ATTENTE` sans exemplaire, par date de création puis id ; ligne verrouillée `FOR UPDATE` pour que deux retours simultanés ne servent pas la même personne). Exemplaire déjà au site de retrait → `MIS_DE_COTE`, réservation `A_RETIRER`, retrait jusqu'au **jour J + 7 inclus** ; sinon → transfert `RESERVATION` vers le site de retrait, exemplaire `EN_TRANSIT`, réservation `EN_ATTENTE` avec l'exemplaire attribué ;
+  2. sinon, exemplaire hors de son site de rattachement → transfert `RETOUR_SITE_ORIGINE`, `EN_TRANSIT` ;
+  3. sinon → `DISPONIBLE`.
+- Une réservation dont l'exemplaire est déjà en route n'est pas servie une seconde fois.
