@@ -73,5 +73,8 @@ php bin/console doctrine:migrations:migrate --env=test --no-interaction
 php bin/phpunit
 ```
 
+Chaque test tourne dans une transaction annulée à la fin (`dama/doctrine-test-bundle`), sauf les tests de
+concurrence (`#[SkipDatabaseRollback]`), qui ont besoin de vraies validations en base et l'effacent ensuite.
+
 `tests/Integration/DonneesDemoTest.php` charge les données de démonstration et vérifie volumes et invariants
 (aucun prêt qui se chevauche, statut `EMPRUNTE` ⇔ prêt en cours, quotas de formule respectés).

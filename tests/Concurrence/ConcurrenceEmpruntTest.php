@@ -9,6 +9,8 @@ use App\Enum\StatutExemplaire;
 use App\Exception\RegleMetierException;
 use App\Service\PretService;
 use App\Tests\Service\ServiceTestCase;
+use DAMA\DoctrineTestBundle\PHPUnit\SkipDatabaseRollback;
+use Doctrine\Common\DataFixtures\Purger\ORMPurger;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Symfony\Component\Process\Process;
@@ -18,9 +20,19 @@ use Symfony\Component\Process\Process;
  *
  * PHP n'a pas de threads et l'extension pcntl (fork) n'est pas disponible ici : la concurrence
  * est reproduite avec plusieurs connexions MySQL réelles, sur la vraie base de test.
+ *
+ * Hors transaction DAMA (#[SkipDatabaseRollback]) : les autres connexions doivent voir les données,
+ * qui sont donc réellement validées en base puis effacées après chaque test.
  */
+#[SkipDatabaseRollback]
 final class ConcurrenceEmpruntTest extends ServiceTestCase
 {
+    protected function tearDown(): void
+    {
+        (new ORMPurger($this->em()))->purge();
+        parent::tearDown();
+    }
+
     /**
      * Test déterministe : une seconde connexion (« un autre poste ») tient le verrou de l'exemplaire,
      * comme un emprunt en cours. Le service doit attendre ce verrou au lieu de lire la ligne :

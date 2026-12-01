@@ -43,5 +43,7 @@
 
     <extensions>
         <bootstrap class="Zenstruck\Foundry\PHPUnit\FoundryExtension" />
+        <!-- Chaque test tourne dans une transaction annulée à la fin (sauf #[SkipDatabaseRollback]) -->
+        <bootstrap class="DAMA\DoctrineTestBundle\PHPUnit\PHPUnitExtension" />
     </extensions>
 </phpunit>
