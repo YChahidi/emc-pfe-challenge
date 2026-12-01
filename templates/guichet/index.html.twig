@@ -1,0 +1,167 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Guichet{% endblock %}
+
+{% macro jeton() %}<input type="hidden" name="_token" value="{{ csrf_token('guichet') }}">{% endmacro %}
+{% import _self as g %}
+
+{% block body %}
+    <div class="fiche-entete">
+        <h1>Guichet</h1>
+        <form class="en-ligne" method="post" action="{{ path('app_guichet_site') }}">
+            {{ g.jeton() }}
+            <label class="discret" for="site" style="display:inline; font-weight:400">Poste :</label>
+            <select id="site" name="site" onchange="this.form.requestSubmit()" style="width:auto">
+                {% for s in sites %}<option value="{{ s.id }}" {{ s.id == site.id ? 'selected' }}>{{ s.nom }}</option>{% endfor %}
+            </select>
+            <noscript><button class="bouton bouton--petit" type="submit">Changer</button></noscript>
+        </form>
+    </div>
+
+    <div class="grille">
+        <section class="carte" aria-labelledby="titre-emprunt">
+            <h2 id="titre-emprunt">Emprunter</h2>
+            <form method="post" action="{{ path('app_guichet_emprunter') }}" class="pile">
+                {{ g.jeton() }}
+                <div><label for="emprunt-carte">N° de carte</label><input id="emprunt-carte" name="carte" value="{{ carte }}" required autocomplete="off" placeholder="AGA-00001"></div>
+                <div><label for="emprunt-code">Code-barres</label><input id="emprunt-code" name="code" required autocomplete="off" placeholder="EX-000001"></div>
+                <button class="bouton" type="submit">Enregistrer le prêt</button>
+            </form>
+        </section>
+
+        <section class="carte" aria-labelledby="titre-retour">
+            <h2 id="titre-retour">Rendre</h2>
+            <form method="post" action="{{ path('app_guichet_rendre') }}" class="pile">
+                {{ g.jeton() }}
+                <div><label for="retour-code">Code-barres</label><input id="retour-code" name="code" required autocomplete="off" placeholder="EX-000001"></div>
+                <p class="discret">Déposé à : {{ site.nom }}</p>
+                <button class="bouton" type="submit">Enregistrer le retour</button>
+            </form>
+        </section>
+
+        <section class="carte" aria-labelledby="titre-adherent">
+            <h2 id="titre-adherent">Adhérent</h2>
+            <form method="get" action="{{ path('app_guichet') }}" class="champs">
+                <div><label for="recherche-carte">N° de carte</label><input id="recherche-carte" name="carte" value="{{ carte }}" placeholder="AGA-00001"></div>
+                <div><button class="bouton bouton--secondaire" type="submit">Afficher</button></div>
+            </form>
+        </section>
+    </div>
+
+    {% if adherent %}
+        <section class="carte" style="margin-top:1rem" aria-labelledby="titre-fiche">
+            <div class="fiche-entete">
+                <h2 id="titre-fiche">{{ adherent.nomComplet }} <span class="discret">· {{ adherent.numeroCarte }}</span></h2>
+                <span class="badge">{{ adherent.formule.nom }}</span>
+                {% if adherent.abonnementActifLe(aujourdhui) %}
+                    <span class="badge badge--succes">Abonné jusqu'au {{ adherent.finAbonnement|date('d/m/Y') }}</span>
+                {% else %}
+                    <span class="badge badge--erreur">Abonnement expiré le {{ adherent.finAbonnement|date('d/m/Y') }}</span>
+                {% endif %}
+                {% if impaye > 0 %}<span class="badge {{ impaye > 20 ? 'badge--erreur' : 'badge--alerte' }}">Impayés : {{ impaye|number_format(2, ',', ' ') }} MAD</span>{% endif %}
+            </div>
+            <h3>Prêts en cours ({{ pretsEnCours|length }} / {{ adherent.formule.maxPrets }})</h3>
+            {% if pretsEnCours is empty %}
+                <p class="discret">Aucun prêt en cours.</p>
+            {% else %}
+                <div class="tableau">
+                    <table>
+                        <thead><tr><th>Document</th><th>Code-barres</th><th>Échéance</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            {% for pret in pretsEnCours %}
+                                {% set retard = pret.joursDeRetardLe(aujourdhui) %}
+                                <tr>
+                                    <td>{{ pret.exemplaire.edition.oeuvre.titre }}</td>
+                                    <td>{{ pret.exemplaire.codeBarre }}</td>
+                                    <td>
+                                        {{ pret.echeance|date('d/m/Y') }}
+                                        {% if retard > 0 %}<span class="badge badge--erreur">{{ retard }} j de retard</span>{% endif %}
+                                        {% if pret.nbProlongations > 0 %}<span class="badge badge--info">prolongé</span>{% endif %}
+                                    </td>
+                                    <td>
+                                        {% for action, libelle in {rendre: 'Rendre', prolonger: 'Prolonger'} %}
+                                            <form class="en-ligne" method="post" action="{{ path('app_guichet_' ~ action) }}">
+                                                {{ g.jeton() }}<input type="hidden" name="code" value="{{ pret.exemplaire.codeBarre }}"><input type="hidden" name="carte" value="{{ adherent.numeroCarte }}">
+                                                <button class="bouton bouton--secondaire bouton--petit" type="submit">{{ libelle }}</button>
+                                            </form>
+                                        {% endfor %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+            {% if reservations %}
+                <h3>Réservations</h3>
+                <ul>
+                    {% for r in reservations %}
+                        <li>
+                            {{ r.oeuvre.titre }} — retrait à {{ r.siteRetrait.nom }} :
+                            {% if r.statut.value == 'A_RETIRER' %}<span class="badge badge--alerte">à retirer avant le {{ r.limiteRetrait|date('d/m/Y') }} ({{ r.exemplaire.codeBarre }})</span>
+                            {% elseif r.exemplaire %}<span class="badge badge--info">en transit</span>
+                            {% else %}<span class="badge">en file</span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    <div class="grille" style="margin-top:1rem">
+        <section class="carte" aria-labelledby="titre-prolonger">
+            <h2 id="titre-prolonger">Prolonger</h2>
+            <form method="post" action="{{ path('app_guichet_prolonger') }}" class="pile">
+                {{ g.jeton() }}
+                <div><label for="prolonger-code">Code-barres</label><input id="prolonger-code" name="code" required autocomplete="off"></div>
+                <button class="bouton bouton--secondaire" type="submit">Prolonger</button>
+            </form>
+        </section>
+
+        <section class="carte" aria-labelledby="titre-incident">
+            <h2 id="titre-incident">Perte ou dégradation</h2>
+            <form method="post" action="{{ path('app_guichet_perte') }}" class="pile">
+                {{ g.jeton() }}
+                <div><label for="perte-code">Code-barres (prêt en cours)</label><input id="perte-code" name="code" required autocomplete="off"></div>
+                <button class="bouton bouton--danger" type="submit">Déclarer perdu</button>
+            </form>
+            <hr style="border:0; border-top:1px solid var(--bord); margin:1rem 0">
+            <form method="post" action="{{ path('app_guichet_degradation') }}" class="pile">
+                {{ g.jeton() }}
+                <div class="champs">
+                    <div><label for="degradation-code">Code-barres</label><input id="degradation-code" name="code" required autocomplete="off"></div>
+                    <div><label for="degradation-montant">Montant (MAD)</label><input id="degradation-montant" name="montant" required inputmode="decimal" placeholder="30,00"></div>
+                </div>
+                <button class="bouton bouton--danger" type="submit">Déclarer une dégradation</button>
+            </form>
+        </section>
+    </div>
+
+    <section class="carte" style="margin-top:1rem" aria-labelledby="titre-transferts">
+        <h2 id="titre-transferts">Transferts en cours ({{ transferts|length }})</h2>
+        {% if transferts is empty %}
+            <p class="discret">Aucun exemplaire en route.</p>
+        {% else %}
+            <div class="tableau">
+                <table>
+                    <thead><tr><th>Document</th><th>Trajet</th><th>Motif</th><th>Envoyé le</th><th></th></tr></thead>
+                    <tbody>
+                        {% for t in transferts %}
+                            <tr>
+                                <td>{{ t.exemplaire.edition.oeuvre.titre }}<br><span class="discret">{{ t.exemplaire.codeBarre }}</span></td>
+                                <td>{{ t.siteDepart.nom }} → <strong>{{ t.siteArrivee.nom }}</strong>{% if t.siteArrivee.id == site.id %} <span class="badge badge--info">vers ce poste</span>{% endif %}</td>
+                                <td>{{ t.motif.libelle }}</td>
+                                <td>{{ t.envoyeLe|date('d/m/Y H:i') }}</td>
+                                <td>
+                                    <form class="en-ligne" method="post" action="{{ path('app_guichet_receptionner', {id: t.id}) }}">
+                                        {{ g.jeton() }}<button class="bouton bouton--petit" type="submit">Réceptionner</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

@@ -68,4 +68,26 @@ class PretRepository extends ServiceEntityRepository
             ->getQuery()
             ->getSingleScalarResult() > 0;
     }
+
+    /** Prêt le plus récent d'un exemplaire (en cours ou rendu). */
+    public function dernierPour(Exemplaire $exemplaire): ?Pret
+    {
+        return $this->findOneBy(['exemplaire' => $exemplaire], ['debut' => 'DESC', 'id' => 'DESC']);
+    }
+
+    /** @return list<Pret> prêts en cours d'un adhérent, échéance la plus proche d'abord */
+    public function enCoursPour(Adherent $adherent): array
+    {
+        return $this->createQueryBuilder('p')
+            ->addSelect('x', 'e', 'o')
+            ->join('p.exemplaire', 'x')
+            ->join('x.edition', 'e')
+            ->join('e.oeuvre', 'o')
+            ->where('p.adherent = :adherent')
+            ->andWhere('p.retour IS NULL')
+            ->setParameter('adherent', $adherent)
+            ->orderBy('p.echeance', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

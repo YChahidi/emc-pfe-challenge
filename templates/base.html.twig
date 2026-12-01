@@ -19,6 +19,7 @@
                     {% set route = app.request.attributes.get('_route') %}
                     <a href="{{ path('app_catalogue') }}" {% if route starts with 'app_catalogue' or route == 'app_oeuvre' %}aria-current="page"{% endif %}>Catalogue</a>
                     {% if is_granted('ROLE_BIBLIOTHECAIRE') %}
+                        <a href="{{ path('app_guichet') }}" {% if route starts with 'app_guichet' %}aria-current="page"{% endif %}>Guichet</a>
                         {# @nav-bibliothecaire #}
                         <a href="{{ path('admin') }}">Back-office</a>
                     {% endif %}

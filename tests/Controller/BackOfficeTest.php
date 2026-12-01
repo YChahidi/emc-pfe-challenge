@@ -54,8 +54,8 @@ final class BackOfficeTest extends WebTestCase
 
         self::assertResponseRedirects('/apres-connexion');
         $this->client->followRedirect();
-        self::assertResponseRedirects('/admin');
-        $this->client->followRedirect();
+        self::assertResponseRedirects('/guichet');
+        $this->client->request('GET', '/admin');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Prêts en retard');
     }

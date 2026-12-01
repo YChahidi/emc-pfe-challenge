@@ -119,4 +119,20 @@ class ReservationRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['exemplaire' => $exemplaire, 'statut' => StatutReservation::EN_ATTENTE]);
     }
+
+    /** @return list<Reservation> réservations EN_ATTENTE et A_RETIRER d'un adhérent, les plus anciennes d'abord */
+    public function activesPour(Adherent $adherent): array
+    {
+        return $this->createQueryBuilder('r')
+            ->addSelect('o', 's')
+            ->join('r.oeuvre', 'o')
+            ->join('r.siteRetrait', 's')
+            ->where('r.adherent = :adherent')
+            ->andWhere('r.statut IN (:actives)')
+            ->setParameter('adherent', $adherent)
+            ->setParameter('actives', [StatutReservation::EN_ATTENTE, StatutReservation::A_RETIRER])
+            ->orderBy('r.creeeLe', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

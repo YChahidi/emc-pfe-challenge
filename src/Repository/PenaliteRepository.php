@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Penalite;
+use App\Entity\Pret;
+use App\Enum\TypePenalite;
 use App\Entity\Adherent;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -39,5 +41,16 @@ class PenaliteRepository extends ServiceEntityRepository
             ->setParameter('adherent', $adherent)
             ->getQuery()
             ->getSingleScalarResult() ?? '0.00');
+    }
+
+    public function retardPour(Pret $pret): ?Penalite
+    {
+        return $this->findOneBy(['pret' => $pret, 'type' => TypePenalite::RETARD]);
+    }
+
+    /** @return list<Penalite> pénalités d'un adhérent, les plus récentes d'abord */
+    public function pour(Adherent $adherent): array
+    {
+        return $this->findBy(['adherent' => $adherent], ['creeeLe' => 'DESC']);
     }
 }

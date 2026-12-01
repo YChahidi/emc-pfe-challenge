@@ -36,7 +36,7 @@ final class SecurityController extends AbstractController
     public function apresConnexion(): Response
     {
         return match (true) {
-            $this->isGranted('ROLE_BIBLIOTHECAIRE') => $this->redirectToRoute('admin'),
+            $this->isGranted('ROLE_BIBLIOTHECAIRE') => $this->redirectToRoute('app_guichet'),
             default => $this->redirectToRoute('app_catalogue'),
         };
     }
