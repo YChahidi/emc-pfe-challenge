@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Historique{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('app_compte') }}">← Mon compte</a></p>
+    <h1>Historique de mes prêts</h1>
+    {% if prets is empty %}
+        <div class="carte">Aucun prêt rendu pour l'instant.</div>
+    {% else %}
+        <div class="tableau carte">
+            <table>
+                <thead><tr><th>Document</th><th>Emprunté le</th><th>Rendu le</th><th></th></tr></thead>
+                <tbody>
+                    {% for pret in prets %}
+                        {% set retard = pret.joursDeRetardLe(pret.retour) %}
+                        <tr>
+                            <td><a href="{{ path('app_compte_pret', {id: pret.id}) }}">{{ pret.exemplaire.edition.oeuvre.titre }}</a></td>
+                            <td>{{ pret.debut|date('d/m/Y') }}</td>
+                            <td>{{ pret.retour|date('d/m/Y') }}</td>
+                            <td>{% if retard > 0 %}<span class="badge badge--alerte">rendu avec {{ retard }} j de retard</span>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

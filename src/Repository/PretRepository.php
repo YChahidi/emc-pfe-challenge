@@ -90,4 +90,21 @@ class PretRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /** @return list<Pret> prêts rendus d'un adhérent, les plus récents d'abord */
+    public function historiquePour(Adherent $adherent, int $limite = 100): array
+    {
+        return $this->createQueryBuilder('p')
+            ->addSelect('x', 'e', 'o')
+            ->join('p.exemplaire', 'x')
+            ->join('x.edition', 'e')
+            ->join('e.oeuvre', 'o')
+            ->where('p.adherent = :adherent')
+            ->andWhere('p.retour IS NOT NULL')
+            ->setParameter('adherent', $adherent)
+            ->orderBy('p.retour', 'DESC')
+            ->setMaxResults($limite)
+            ->getQuery()
+            ->getResult();
+    }
 }

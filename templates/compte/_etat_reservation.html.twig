@@ -1,0 +1,4 @@
+{% if r.statut.value == 'A_RETIRER' %}<span class="badge badge--succes">Disponible, à retirer avant le {{ r.limiteRetrait|date('d/m/Y') }}</span>
+{% elseif r.statut.value == 'EN_ATTENTE' and r.exemplaire %}<span class="badge badge--info">En route vers {{ r.siteRetrait.nom }}</span>
+{% elseif r.statut.value == 'EN_ATTENTE' %}<span class="badge">En file d'attente</span>
+{% else %}<span class="badge">{{ r.statut.libelle }}</span>{% endif %}

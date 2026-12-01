@@ -8,6 +8,7 @@ use App\Entity\Oeuvre;
 use App\Enum\TypeOeuvre;
 use App\Repository\ExemplaireRepository;
 use App\Repository\OeuvreRepository;
+use App\Repository\SiteRepository;
 use App\Service\CatalogueService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -45,11 +46,12 @@ final class CatalogueController extends AbstractController
     }
 
     #[Route('/oeuvres/{id}', name: 'app_oeuvre', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function fiche(Oeuvre $oeuvre, CatalogueService $catalogue): Response
+    public function fiche(Oeuvre $oeuvre, CatalogueService $catalogue, SiteRepository $sites): Response
     {
         return $this->render('catalogue/fiche.html.twig', [
             'oeuvre' => $oeuvre,
             'disponibilite' => $catalogue->disponibilite($oeuvre),
+            'sites' => $sites->findBy([], ['nom' => 'ASC']),
         ]);
     }
 }

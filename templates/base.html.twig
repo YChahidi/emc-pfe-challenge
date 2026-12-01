@@ -23,7 +23,9 @@
                         {# @nav-bibliothecaire #}
                         <a href="{{ path('admin') }}">Back-office</a>
                     {% endif %}
-                    {# @nav-adherent #}
+                    {% if app.user and app.user.adherent %}
+                        <a href="{{ path('app_compte') }}" {% if route starts with 'app_compte' %}aria-current="page"{% endif %}>Mon compte</a>
+                    {% endif %}
                     {% if app.user %}
                         <a class="nav__secondaire" href="{{ path('app_logout') }}">Déconnexion</a>
                     {% else %}

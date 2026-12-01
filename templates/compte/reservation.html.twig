@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Réservation{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('app_compte') }}">← Mon compte</a></p>
+    <h1>Réservation : {{ reservation.oeuvre.titre }}</h1>
+    {% set r = reservation %}
+    <div class="carte">
+        <dl class="details">
+            <dt>Réservée le</dt><dd>{{ r.creeeLe|date('d/m/Y à H:i') }}</dd>
+            <dt>Retrait à</dt><dd>{{ r.siteRetrait.nom }}</dd>
+            <dt>État</dt><dd>{% include 'compte/_etat_reservation.html.twig' %}</dd>
+        </dl>
+    </div>
+{% endblock %}

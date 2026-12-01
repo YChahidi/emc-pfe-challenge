@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -37,6 +38,7 @@ final class SecurityController extends AbstractController
     {
         return match (true) {
             $this->isGranted('ROLE_BIBLIOTHECAIRE') => $this->redirectToRoute('app_guichet'),
+            $this->getUser() instanceof User && null !== $this->getUser()->getAdherent() => $this->redirectToRoute('app_compte'),
             default => $this->redirectToRoute('app_catalogue'),
         };
     }

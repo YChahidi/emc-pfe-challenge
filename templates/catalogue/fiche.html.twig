@@ -36,7 +36,20 @@
                     Tous les exemplaires sont empruntés ou réservés : vous pouvez réserver.
                 {% endif %}
             </p>
-            {% block reservation %}{% endblock %}
+            {% if app.user and app.user.adherent %}
+                <form method="post" action="{{ path('app_oeuvre_reserver', {id: oeuvre.id}) }}" class="champs">
+                    <input type="hidden" name="_token" value="{{ csrf_token('reserver-' ~ oeuvre.id) }}">
+                    <div>
+                        <label for="site">Retrait à</label>
+                        <select id="site" name="site" required>
+                            {% for ligne in sites %}<option value="{{ ligne.id }}">{{ ligne.nom }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div><button class="bouton" type="submit">Réserver</button></div>
+                </form>
+            {% elseif not app.user %}
+                <p><a href="{{ path('app_login') }}">Connectez-vous</a> pour réserver.</p>
+            {% endif %}
         </section>
 
         <section class="carte" aria-labelledby="titre-editions">

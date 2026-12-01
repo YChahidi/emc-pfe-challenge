@@ -1,0 +1,108 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon compte{% endblock %}
+
+{% block body %}
+    <div class="fiche-entete">
+        <h1>Bonjour {{ adherent.prenom }}</h1>
+        <span class="discret">Carte {{ adherent.numeroCarte }} · formule {{ adherent.formule.nom }}</span>
+    </div>
+    {% if not adherent.abonnementActifLe(aujourdhui) %}
+        <div class="alerte alerte--erreur" role="alert">Votre abonnement a expiré le {{ adherent.finAbonnement|date('d/m/Y') }} : renouvelez-le à l'accueil pour emprunter ou réserver. Les retours restent possibles.</div>
+    {% elseif impaye > 20 %}
+        <div class="alerte alerte--erreur" role="alert">Vous devez {{ impaye|number_format(2, ',', ' ') }} MAD de pénalités : au-delà de 20 MAD, les prêts et les réservations sont bloqués. Réglez-les à l'accueil.</div>
+    {% endif %}
+
+    <div class="indicateurs" style="margin-bottom:1rem">
+        <div class="carte indicateur"><strong>{{ prets|length }} / {{ adherent.formule.maxPrets }}</strong> prêts en cours</div>
+        <div class="carte indicateur"><strong>{{ reservations|length }} / {{ adherent.formule.maxReservations }}</strong> réservations</div>
+        <div class="carte indicateur"><strong>{{ impaye|number_format(2, ',', ' ') }} MAD</strong> à régler</div>
+        <div class="carte indicateur"><strong>{{ adherent.finAbonnement|date('d/m/Y') }}</strong> fin d'abonnement</div>
+    </div>
+
+    <section class="carte" aria-labelledby="titre-prets">
+        <h2 id="titre-prets">Mes prêts en cours</h2>
+        {% if prets is empty %}
+            <p class="discret">Aucun prêt en cours. <a href="{{ path('app_catalogue') }}">Parcourir le catalogue</a></p>
+        {% else %}
+            <div class="tableau">
+                <table>
+                    <thead><tr><th>Document</th><th>À rendre le</th><th></th></tr></thead>
+                    <tbody>
+                        {% for pret in prets %}
+                            {% set retard = pret.joursDeRetardLe(aujourdhui) %}
+                            {% set restant = retard == 0 ? (pret.echeance.diff(aujourdhui).days) : 0 %}
+                            <tr>
+                                <td><a href="{{ path('app_compte_pret', {id: pret.id}) }}">{{ pret.exemplaire.edition.oeuvre.titre }}</a></td>
+                                <td>
+                                    {{ pret.echeance|date('d/m/Y') }}
+                                    {% if retard > 0 %}<span class="badge badge--erreur">{{ retard }} jour{{ retard > 1 ? 's' }} de retard</span>
+                                    {% elseif restant <= 3 %}<span class="badge badge--alerte">{{ restant == 0 ? "aujourd'hui" : 'dans ' ~ restant ~ ' j' }}</span>{% endif %}
+                                </td>
+                                <td>
+                                    <form class="en-ligne" method="post" action="{{ path('app_compte_prolonger', {id: pret.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('prolonger-' ~ pret.id) }}">
+                                        <button class="bouton bouton--secondaire bouton--petit" type="submit">Prolonger</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+        <p><a href="{{ path('app_compte_historique') }}">Historique de mes prêts</a></p>
+    </section>
+
+    <section class="carte" style="margin-top:1rem" aria-labelledby="titre-reservations">
+        <h2 id="titre-reservations">Mes réservations</h2>
+        {% if reservations is empty %}
+            <p class="discret">Aucune réservation. Réservez depuis la fiche d'une œuvre du catalogue.</p>
+        {% else %}
+            <div class="tableau">
+                <table>
+                    <thead><tr><th>Document</th><th>Retrait</th><th>État</th><th></th></tr></thead>
+                    <tbody>
+                        {% for r in reservations %}
+                            <tr>
+                                <td><a href="{{ path('app_compte_reservation', {id: r.id}) }}">{{ r.oeuvre.titre }}</a></td>
+                                <td>{{ r.siteRetrait.nom }}</td>
+                                <td>{% include 'compte/_etat_reservation.html.twig' %}</td>
+                                <td>
+                                    <form class="en-ligne" method="post" action="{{ path('app_compte_annuler', {id: r.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('annuler-' ~ r.id) }}">
+                                        <button class="bouton bouton--danger bouton--petit" type="submit">Annuler</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="carte" style="margin-top:1rem" aria-labelledby="titre-penalites">
+        <h2 id="titre-penalites">Mes pénalités</h2>
+        {% if penalites is empty %}
+            <p class="discret">Aucune pénalité.</p>
+        {% else %}
+            <div class="tableau">
+                <table>
+                    <thead><tr><th>Date</th><th>Motif</th><th>Document</th><th class="nombre">Montant</th><th>État</th></tr></thead>
+                    <tbody>
+                        {% for p in penalites %}
+                            <tr>
+                                <td>{{ p.creeeLe|date('d/m/Y') }}</td>
+                                <td>{{ p.type.libelle }}</td>
+                                <td>{{ p.pret ? p.pret.exemplaire.edition.oeuvre.titre : '—' }}</td>
+                                <td class="nombre">{{ p.montant|number_format(2, ',', ' ') }} MAD</td>
+                                <td>{% if p.payee %}<span class="badge badge--succes">Payée</span>{% else %}<span class="badge badge--erreur">À régler</span>{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

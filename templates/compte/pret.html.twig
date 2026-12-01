@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Prêt{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('app_compte') }}">← Mon compte</a></p>
+    <h1>{{ pret.exemplaire.edition.oeuvre.titre }}</h1>
+    <div class="carte">
+        <dl class="details">
+            <dt>Exemplaire</dt><dd>{{ pret.exemplaire.codeBarre }} ({{ pret.exemplaire.edition.editeur ?? pret.exemplaire.edition.oeuvre.type.libelle }})</dd>
+            <dt>Emprunté le</dt><dd>{{ pret.debut|date('d/m/Y à H:i') }}</dd>
+            <dt>À rendre le</dt><dd>{{ pret.echeance|date('d/m/Y') }}{% if pret.estEnCours and pret.joursDeRetardLe(aujourdhui) > 0 %} <span class="badge badge--erreur">{{ pret.joursDeRetardLe(aujourdhui) }} j de retard</span>{% endif %}</dd>
+            <dt>Prolongations</dt><dd>{{ pret.nbProlongations }} / {{ pret.adherent.formule.maxProlongations }}</dd>
+            <dt>Rendu le</dt><dd>{{ pret.retour ? pret.retour|date('d/m/Y à H:i') : 'en cours' }}</dd>
+        </dl>
+    </div>
+{% endblock %}
