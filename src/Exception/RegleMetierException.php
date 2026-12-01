@@ -64,12 +64,11 @@ final class RegleMetierException extends \DomainException
         return new self(\sprintf("L'exemplaire %s est mis de côté pour un autre adhérent.", $exemplaire->getCodeBarre()));
     }
 
-    public static function operationConcurrente(Exemplaire $exemplaire): self
+    public static function operationConcurrente(?Exemplaire $exemplaire = null): self
     {
-        return new self(\sprintf(
-            "L'exemplaire %s est en cours de traitement sur un autre poste : réessayez dans un instant.",
-            $exemplaire->getCodeBarre(),
-        ));
+        return new self(null === $exemplaire
+            ? 'Une autre opération est en cours sur ce dossier : réessayez dans un instant.'
+            : \sprintf("L'exemplaire %s est en cours de traitement sur un autre poste : réessayez dans un instant.", $exemplaire->getCodeBarre()));
     }
 
     // ——— Retour, prolongation, perte ———

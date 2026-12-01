@@ -44,9 +44,6 @@ final readonly class TransactionMetier
             return $resultat;
         } catch (LockWaitTimeoutException|DeadlockException $e) {
             $connexion->rollBack();
-            if (null === $exemplaireConcerne) {
-                throw $e;
-            }
             throw RegleMetierException::operationConcurrente($exemplaireConcerne);
         } catch (\Throwable $e) {
             if ($connexion->isTransactionActive()) {

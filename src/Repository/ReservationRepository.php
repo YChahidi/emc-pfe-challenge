@@ -9,6 +9,7 @@ use App\Entity\Adherent;
 use App\Entity\Exemplaire;
 use App\Entity\Oeuvre;
 use Doctrine\DBAL\LockMode;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use App\Enum\StatutReservation;
@@ -83,5 +84,33 @@ class ReservationRepository extends ServiceEntityRepository
     public function compterEnFilePour(Oeuvre $oeuvre): int
     {
         return $this->count(['oeuvre' => $oeuvre, 'statut' => StatutReservation::EN_ATTENTE, 'exemplaire' => null]);
+    }
+
+    /** Réservations qui comptent dans le quota de la formule : EN_ATTENTE et A_RETIRER. */
+    public function compterActivesPour(Adherent $adherent): int
+    {
+        return $this->count(['adherent' => $adherent, 'statut' => [StatutReservation::EN_ATTENTE, StatutReservation::A_RETIRER]]);
+    }
+
+    public function aUneReservationActive(Adherent $adherent, Oeuvre $oeuvre): bool
+    {
+        return $this->count(['adherent' => $adherent, 'oeuvre' => $oeuvre, 'statut' => [StatutReservation::EN_ATTENTE, StatutReservation::A_RETIRER]]) > 0;
+    }
+
+    /**
+     * Réservations A_RETIRER dont le délai est dépassé : la limite (dernier jour inclus) est avant aujourd'hui.
+     *
+     * @return list<Reservation>
+     */
+    public function trouverARetirerExpirees(\DateTimeImmutable $aujourdhui): array
+    {
+        return $this->createQueryBuilder('r')
+            ->where('r.statut = :statut')
+            ->andWhere('r.limiteRetrait < :aujourdhui')
+            ->setParameter('statut', StatutReservation::A_RETIRER)
+            ->setParameter('aujourdhui', $aujourdhui->setTime(0, 0), Types::DATE_IMMUTABLE)
+            ->orderBy('r.limiteRetrait', 'ASC')
+            ->getQuery()
+            ->getResult();
     }
 }

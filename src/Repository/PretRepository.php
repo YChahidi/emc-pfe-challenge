@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\Pret;
 use App\Entity\Adherent;
 use App\Entity\Exemplaire;
+use App\Entity\Oeuvre;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -50,5 +51,21 @@ class PretRepository extends ServiceEntityRepository
     public function trouverEnCoursPour(Exemplaire $exemplaire): ?Pret
     {
         return $this->findOneBy(['exemplaire' => $exemplaire, 'retour' => null]);
+    }
+
+    /** L'adhérent a-t-il en ce moment un exemplaire (n'importe quelle édition) de cette œuvre ? */
+    public function adherentEmprunteOeuvre(Adherent $adherent, Oeuvre $oeuvre): bool
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->join('p.exemplaire', 'x')
+            ->join('x.edition', 'e')
+            ->where('p.adherent = :adherent')
+            ->andWhere('p.retour IS NULL')
+            ->andWhere('e.oeuvre = :oeuvre')
+            ->setParameter('adherent', $adherent)
+            ->setParameter('oeuvre', $oeuvre)
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
     }
 }

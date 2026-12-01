@@ -77,3 +77,10 @@ Les règles vivent dans `src/Service/`, les valeurs paramétrables (0,50 MAD/jou
 - Nouvelle échéance = **échéance actuelle** + durée de prêt de la formule (et non « aujourd'hui + durée ») : prolonger tôt ne fait pas perdre de jours.
 - Refusée si : le prêt est en retard (prolonger le jour même de l'échéance reste possible), le maximum de prolongations de la formule est atteint, ou quelqu'un attend l'œuvre en file. Une réservation déjà servie par un autre exemplaire (en transit) n'empêche pas de prolonger.
 - *Choix* : l'abonnement expiré et les impayés **ne bloquent pas** la prolongation, qui n'est pas un nouveau prêt ; les règles de DECISIONS.md ne listent que les trois refus ci-dessus. Modifiable si le client le souhaite.
+
+### Réservations (`ReservationService`)
+
+- **Réserver** : abonnement actif, impayés sous le seuil, quota de la formule (réservations `EN_ATTENTE` et `A_RETIRER`), œuvre ni déjà empruntée (quelle que soit l'édition) ni déjà réservée par l'adhérent.
+- **Réserver un document disponible est permis** : l'exemplaire est attribué aussitôt — mis de côté s'il est au site de retrait (préféré), sinon envoyé par transfert. Cela couvre la réservation en ligne d'un document en rayon, et la question « réserver un document disponible uniquement dans l'autre site » (oui, avec transfert).
+- **Annuler** : possible tant que la réservation est en file, en transit ou à retirer. Un exemplaire mis de côté passe au réservant suivant (qui a ses propres 7 jours) ; un exemplaire en transit poursuit sa route et sera réattribué à sa réception. Le contrôle « qui a le droit d'annuler » (l'adhérent lui-même ou un bibliothécaire) relève de l'interface (niveau 3).
+- **Expiration** : commande `app:reservations:expirer`, à planifier chaque jour (cron). Une réservation `A_RETIRER` expire le lendemain de sa date limite ; l'exemplaire est proposé au réservant suivant, sinon redevient disponible ou repart vers son site de rattachement. Une transaction par réservation, avec relecture sous verrou (retrait ou annulation entre-temps).
