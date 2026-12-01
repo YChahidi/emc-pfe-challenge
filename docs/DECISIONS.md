@@ -38,7 +38,7 @@ Table d'association `Contribution (edition, contributeur, role)`, le rôle étan
 
 - **Foundry + Faker, seed fixe, dates relatives au jour du chargement** : la démo montre toujours des prêts en retard et des retraits à venir, quel que soit le jour.
 - **Catalogue réel partiel** : une cinquantaine d'œuvres réelles (auteurs, traducteurs, années de première publication exacts). Rééditions plausibles et ISBN générés : ce ne sont pas des références bibliographiques. Pas d'ISBN pour les DVD ni pour les éditions antérieures à 1970.
-- *Hypothèse à confirmer (service de perte)* : la déclaration de perte clôt le prêt (`retour` = date de déclaration) et crée une pénalité `PERTE` égale au prix de remplacement.
+- **Tranché (`IncidentService`, niveau 2)** : la déclaration de perte clôt le prêt (`retour` = date de déclaration) et crée une pénalité `PERTE` égale au prix de remplacement.
 - **Tranché (`TransfertService`, niveau 2)** : pendant un transfert lié à une réservation, celle-ci reste `EN_ATTENTE` avec l'exemplaire déjà attribué ; elle passe `A_RETIRER` à la réception (le délai de 7 jours démarre alors).
 
 ## Proxys de confiance (`trusted_proxies`)
@@ -92,4 +92,9 @@ Les règles vivent dans `src/Service/`, les valeurs paramétrables (0,50 MAD/jou
 - `RETOUR_SITE_ORIGINE` : l'exemplaire est d'abord proposé aux réservants (il peut être mis de côté sur place), sinon il redevient disponible.
 - `REEQUILIBRAGE` : le site d'arrivée devient le nouveau site de rattachement (sinon l'exemplaire repartirait aussitôt). Aucun service ne crée encore ce type de transfert.
 - Un transfert ne se réceptionne qu'une fois.
+
+### Perte et dégradation (`IncidentService`)
+
+- **Perte** (hypothèse des fixtures confirmée) : sur un prêt en cours, la déclaration clôt le prêt (`retour` = date de déclaration, l'historique reste complet), l'exemplaire passe `PERDU` et l'adhérent doit le prix de remplacement. **Pas de pénalité de retard en plus**, même si le prêt était en retard : elle est plafonnée à ce même prix, l'adhérent paierait deux fois le document.
+- **Dégradation** : constatée sur un prêt en cours ou rendu ; le bibliothécaire fixe le montant (strictement positif, au plus le prix de remplacement), l'exemplaire est noté `ABIME`. Le statut n'est pas modifié : retirer l'exemplaire du fonds (`RETIRE`) est une décision distincte.
 
