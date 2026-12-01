@@ -60,6 +60,23 @@ final class BackOfficeTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Prêts en retard');
     }
 
+    public function testLeTableauDeBordDistingueReservationsEnFileEtEnTransit(): void
+    {
+        $centre = SiteFactory::createOne();
+        $annexe = SiteFactory::createOne();
+        $exemplaire = ExemplaireFactory::createOne(['siteRattachement' => $centre]);
+        $oeuvre = $exemplaire->getEdition()->getOeuvre();
+        ReservationFactory::createMany(2, ['oeuvre' => $oeuvre, 'siteRetrait' => $centre]);
+        ReservationFactory::createOne(['oeuvre' => $oeuvre, 'siteRetrait' => $annexe, 'exemplaire' => $exemplaire]);
+        $this->connecterBibliothecaire();
+
+        $this->client->request('GET', '/admin');
+
+        $texte = preg_replace('/\s+/', ' ', $this->client->getCrawler()->filter('body')->text());
+        self::assertStringContainsString('Réservations en file 2', $texte);
+        self::assertStringContainsString('Réservations en transit 1', $texte);
+    }
+
     public function testUnMauvaisMotDePasseEstRefuse(): void
     {
         UserFactory::createOne(['email' => 'biblio@demo.ma', 'password' => 'biblio123', 'roles' => ['ROLE_BIBLIOTHECAIRE']]);

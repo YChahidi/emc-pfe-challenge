@@ -40,7 +40,8 @@ final class DashboardController extends AbstractDashboardController
             'exemplairesTotal' => array_sum($parStatut),
             'pretsEnCours' => $this->prets->compterEnCours(),
             'pretsEnRetard' => $this->prets->compterEnRetard(new \DateTimeImmutable('today')),
-            'reservationsEnAttente' => $this->reservations->compterParStatut(StatutReservation::EN_ATTENTE),
+            'reservationsEnFile' => $this->reservations->compterEnFile(),
+            'reservationsEnTransit' => $this->reservations->compterEnTransit(),
             'reservationsARetirer' => $this->reservations->compterParStatut(StatutReservation::A_RETIRER),
             'penalitesImpayees' => $this->penalites->totalImpaye(),
         ]);
