@@ -24,6 +24,8 @@ Générées par `src/Story/AppStory.php` (Foundry + Faker, seed fixe), avec des 
 - 150 adhérents (dont ~15 % d'abonnements expirés), ~700 prêts rendus, ~90 prêts en cours dont 14 en retard,
   des réservations (en file, à retirer, en transit, historiques), des pénalités et des transferts.
 
+Autre jeu de données : `FIXTURES_SEED=42 php bin/console doctrine:fixtures:load` (les invariants sont testés sur plusieurs seeds).
+
 Les rééditions et les ISBN du catalogue de démo sont fictifs (ISBN à clé valide), sauf L'Étranger en Folio.
 
 ### Comptes de démo

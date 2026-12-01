@@ -6,6 +6,7 @@ namespace App\Tests\Integration;
 
 use App\Story\AppStory;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -21,8 +22,29 @@ final class DonneesDemoTest extends KernelTestCase
 
     private Connection $db;
 
-    public function testLesDonneesDeDemoOntLesVolumesAttendusEtRespectentLesInvariants(): void
+    protected function tearDown(): void
     {
+        AppStory::$seed = AppStory::SEED_PAR_DEFAUT;
+        parent::tearDown();
+    }
+
+    /**
+     * Le seed par défaut, et d'autres seeds : les invariants ne doivent pas dépendre du hasard.
+     * Régression : avec le seed 5, les scénarios de perte et de dégradation prêtaient à des
+     * adhérents dont l'abonnement avait déjà expiré.
+     *
+     * @return iterable<string, array{int}>
+     */
+    public static function seeds(): iterable
+    {
+        yield 'seed par défaut' => [AppStory::SEED_PAR_DEFAUT];
+        yield 'seed 5 (régression : prêt après expiration)' => [5];
+    }
+
+    #[DataProvider('seeds')]
+    public function testLesDonneesDeDemoOntLesVolumesAttendusEtRespectentLesInvariants(int $seed): void
+    {
+        AppStory::$seed = $seed;
         AppStory::load();
         $this->db = self::getContainer()->get(Connection::class);
 

@@ -19,6 +19,7 @@ final class AppFixtures extends Fixture
     public function load(ObjectManager $manager): void
     {
         ini_set('memory_limit', '512M');
+        AppStory::$seed = (int) ($_SERVER['FIXTURES_SEED'] ?? AppStory::SEED_PAR_DEFAUT);
 
         AppStory::load();
     }

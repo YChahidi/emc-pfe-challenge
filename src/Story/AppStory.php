@@ -53,6 +53,11 @@ use function Zenstruck\Foundry\Persistence\flush_after;
 #[AsFixture(name: 'main')]
 final class AppStory extends Story
 {
+    public const SEED_PAR_DEFAUT = 2026;
+
+    /** Seed Faker du chargement (modifiable par les tests et par FIXTURES_SEED, voir AppFixtures). */
+    public static int $seed = self::SEED_PAR_DEFAUT;
+
     private const NB_OEUVRES = 300;
     private const NB_EDITIONS = 400;
     private const NB_EXEMPLAIRES = 600;
@@ -87,7 +92,10 @@ final class AppStory extends Story
     public function build(): void
     {
         $this->faker = faker();
-        $this->faker->seed(2026);
+        $this->faker->seed(self::$seed);
+        // unique() garde en mémoire, pour tout le processus, les valeurs déjà tirées : sans remise à zéro,
+        // les données changeraient selon ce qui a été généré avant (par exemple d'autres tests).
+        $this->faker->unique(true);
         $this->aujourdhui = new \DateTimeImmutable('today');
 
         flush_after(function (): void {
@@ -392,8 +400,8 @@ final class AppStory extends Story
     private function declarerPertes(): void
     {
         foreach ([true, false, false] as $payee) {
-            $adherent = $this->faker->randomElement(\array_slice($this->adherents, 2));
             $debut = $this->aujourdhui->modify('-'.$this->faker->numberBetween(60, 120).' days 15:00');
+            $adherent = $this->adherentAbonneLe($debut);
             $exemplaire = $this->exemplaireLibre($debut);
             $echeance = $debut->setTime(0, 0)->modify('+'.$adherent->getFormule()->getDureePretJours().' days');
             $declaration = $echeance->modify('+10 days 10:00');
@@ -409,7 +417,7 @@ final class AppStory extends Story
 
         // Une dégradation constatée au retour.
         $pret = $this->enregistrerPretPasse(
-            $adherent = $this->faker->randomElement(\array_slice($this->adherents, 2)),
+            $adherent = $this->adherentAbonneLe($this->aujourdhui->modify('-40 days')),
             $exemplaire = $this->exemplaireLibre($this->aujourdhui->modify('-40 days')),
             $debut = $this->aujourdhui->modify('-40 days 11:00'),
             $debut->setTime(0, 0)->modify('+21 days'),
@@ -600,6 +608,15 @@ final class AppStory extends Story
         }
 
         return $this->faker->randomElement($candidats);
+    }
+
+    /** Un adhérent (hors comptes de démo) dont l'abonnement couvre la date donnée. */
+    private function adherentAbonneLe(\DateTimeImmutable $date): Adherent
+    {
+        return $this->faker->randomElement(array_filter(
+            \array_slice($this->adherents, 2),
+            static fn (Adherent $a) => $a->abonnementActifLe($date),
+        ));
     }
 
     private function exemplaireDeLOeuvre(string $titre, \DateTimeImmutable $le): Exemplaire
