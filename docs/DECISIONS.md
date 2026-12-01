@@ -1,0 +1,35 @@
+# Journal des décisions
+
+Format : date — décision — justification. Les hypothèses sont modifiables si le client tranche autrement.
+
+## 2026-12-01
+
+- **Choix du sujet 4 (Médiathèque).** Domaine clair et règles métier testables ; l'API Open Library ne demande ni clé ni compte, ce qui limite le risque au niveau 4.
+- **Environnement de dev : GitHub Codespaces.** Aucun outil installé sur la machine locale ; Docker disponible dans le codespace pour préparer le niveau 5.
+- **Modèle en trois niveaux Œuvre / Édition / Exemplaire.** Voir `docs/MODELE.md`.
+
+## Réponses aux « Questions à trancher »
+
+### Deux éditions d'un même roman sont-elles la même œuvre ?
+**Oui.** Elles partagent une `Oeuvre`, mais chacune est une `Edition` distincte (ISBN, éditeur, année, traducteur propres). Conséquence : une réservation porte sur l'œuvre, donc un adhérent n'attend pas inutilement une édition précise alors qu'une autre est disponible.
+*Limite assumée :* une traduction et l'original sont la même œuvre ; si un adhérent veut une langue précise, le bibliothécaire peut le noter (évolution possible : filtre de langue sur la réservation).
+
+### Un adhérent peut-il réserver un document disponible uniquement dans l'autre site ?
+**Oui.** Il choisit son site de retrait. Si l'exemplaire attribué est ailleurs, un `Transfert` est créé et l'exemplaire passe `EN_TRANSIT` ; le délai de retrait ne démarre qu'à la réception.
+
+### Combien de temps un document réservé reste-t-il mis de côté ?
+**7 jours** après sa mise à disposition (`limiteRetrait`). Passé ce délai, la réservation passe `EXPIREE` et l'exemplaire est proposé au réservant suivant, ou redevient disponible. Valeur paramétrable.
+
+### Comment représenter les auteurs multiples, traducteurs, illustrateurs ?
+Table d'association `Contribution (edition, contributeur, role)`, le rôle étant une énumération (`AUTEUR`, `TRADUCTEUR`, `ILLUSTRATEUR`, `REALISATEUR`). Un contributeur peut avoir plusieurs rôles ; une édition autant de contributeurs que nécessaire.
+
+### Que faire quand Open Library renvoie des données incomplètes ou différentes ?
+**L'API propose, le bibliothécaire dispose.** L'import pré-remplit un formulaire ; rien n'écrase une fiche existante sans validation. Les champs manquants sont signalés ; en import par lot, les ISBN introuvables ou incomplets sont listés dans un rapport au lieu de bloquer tout le lot.
+
+## Règles métier retenues (hypothèses)
+
+- Retard : **0,50 MAD par jour et par document**, plafonné au prix de remplacement.
+- Pénalités impayées supérieures à **20 MAD** : nouveaux prêts et réservations bloqués.
+- Perte : pénalité égale au prix de remplacement ; exemplaire `PERDU`.
+- Abonnement expiré : plus de nouveau prêt ni de réservation, les retours restent possibles.
+- Prolongation : refusée si une réservation est en attente sur l'œuvre, si le prêt est en retard, ou si le maximum de la formule est atteint.
