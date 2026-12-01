@@ -5,6 +5,13 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 
+    # Proxys de confiance (ex. proxy de GitHub Codespaces) : sans eux, Symfony ignore les en-têtes
+    # X-Forwarded-* et génère des URL absolues en http://localhost:8000.
+    # Vide par défaut (aucun proxy de confiance) ; valeur à définir par environnement, voir .env.example
+    # et docs/DECISIONS.md.
+    trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-port']
+
     #esi: true
     #fragments: true
 

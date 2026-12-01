@@ -9,8 +9,7 @@ Documentation : [modèle de données](docs/MODELE.md) · [journal des décisions
 
 ```bash
 composer install
-# identifiants MySQL réels dans .env.local (non versionné), par ex. :
-# DATABASE_URL="mysql://utilisateur:motdepasse@127.0.0.1:3306/app?serverVersion=8.0&charset=utf8mb4"
+cp .env.example .env.local   # puis y mettre les vrais identifiants MySQL (fichier non versionné)
 php bin/console doctrine:migrations:migrate
 php bin/console doctrine:fixtures:load      # données de démonstration (~6 s ; plus rapide avec --no-debug)
 ```
@@ -50,6 +49,19 @@ L'adhérent **AGA-00002** a plus de 20 MAD de pénalités impayées (cas « prê
   actuel des exemplaires : ils ne changeront que par les services métier.
 - Pas de suppression (historique et clés étrangères), sauf pour les contributions.
 - Prérequis : extension PHP `intl` (installée par le Dockerfile du devcontainer).
+
+### Derrière un proxy (GitHub Codespaces)
+
+Le proxy de Codespaces transmet l'hôte et le schéma réels dans les en-têtes `X-Forwarded-*`. Symfony ne les lit
+que pour les proxys déclarés dans la variable `TRUSTED_PROXIES` ; sinon les liens absolus (redirections vers
+`/login`, liens d'EasyAdmin) pointent vers `http://localhost:8000`. En dev, dans `.env.local` :
+
+```dotenv
+TRUSTED_PROXIES=127.0.0.1,REMOTE_ADDR
+```
+
+La variable n'est volontairement pas définie dans `.env` (versionné) : sans elle, aucun proxy n'est de confiance.
+Justification dans [DECISIONS.md](docs/DECISIONS.md#proxys-de-confiance-trusted_proxies).
 
 ## Tests
 
